@@ -122,7 +122,10 @@ object WebPageFetcher {
         if (h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.") ||
             h.startsWith("169.254.") || h.startsWith("0.") || h.startsWith("100.64.") || h.startsWith("192.0.0.")
         ) return true
-        if (Regex("^172\\.(1[6-9]|2[0-9]|3[01])\\.").matches(h)) return true
+        if (h.startsWith("172.")) {
+            val second = h.removePrefix("172.").substringBefore('.').toIntOrNull()
+            if (second != null && second in 16..31) return true
+        }
         if (h.contains(":")) return true // IPv6 littérales : on bloque par prudence (loopback, ULA, link-local).
         return false
     }

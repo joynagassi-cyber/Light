@@ -8,9 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,9 +15,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,12 +23,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -44,7 +42,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
@@ -56,13 +53,11 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Male
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,7 +66,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -94,18 +88,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.AdaptiveHabitTemplate
 import com.example.data.model.HabitCategory
 import com.example.data.model.NotificationFrequency
@@ -117,15 +108,52 @@ import com.example.data.preferences.StudyAppSettings
 import com.example.notifications.LightNotificationHelper
 import com.example.ui.components.AppleCard
 import com.example.ui.components.GradientSwatchCard
-import com.example.ui.theme.AppleEmerald
-import com.example.ui.theme.AppleIndigo
+import com.example.ui.components.OnboardingDotIndicators
+import com.example.ui.components.OnboardingWavyArtwork
 import com.example.ui.theme.LightGradients
-import com.example.ui.theme.GradientScreenSurface
+import com.example.ui.theme.LightTouchTarget
 import com.example.ui.theme.LocalLightGradient
-import com.example.ui.theme.appBrush
-import com.example.ui.theme.appVerticalBrush
 import java.time.LocalDate
 import kotlin.math.roundToInt
+
+private data class OnboardingStepMeta(
+    val headline: String,
+    val subtitle: String,
+    val ctaLabel: String
+)
+
+private fun stepMetaFor(step: Int, displayName: String, gender: UserGender): OnboardingStepMeta = when (step) {
+    0 -> OnboardingStepMeta(
+        headline = "BIENVENUE",
+        subtitle = if (displayName.isNotBlank()) {
+            val ready = if (gender == UserGender.FEMININE) "prête" else "prêt"
+            "Ravi de vous accueillir, ${displayName.trim()} — configurons votre profil pour démarrer $ready."
+        } else {
+            "Faisons connaissance en quelques secondes pour adapter Light à votre profil."
+        },
+        ctaLabel = "CONTINUER"
+    )
+    1 -> OnboardingStepMeta(
+        headline = "VOS OBJECTIFS",
+        subtitle = "Light adapte automatiquement vos matières, catégories et rythme quotidien à votre activité.",
+        ctaLabel = "CONTINUER"
+    )
+    2 -> OnboardingStepMeta(
+        headline = "ATMOSPHÈRE",
+        subtitle = "Choisissez le dégradé lumineux et l'ambiance sonore qui accompagneront vos sessions.",
+        ctaLabel = "CONTINUER"
+    )
+    3 -> OnboardingStepMeta(
+        headline = "HABITUDES",
+        subtitle = "Activez des rituels simples et durables pour ancrer votre régularité sans pression.",
+        ctaLabel = "CONTINUER"
+    )
+    else -> OnboardingStepMeta(
+        headline = "PRÊT À ÉTUDIER",
+        subtitle = "Réglez la cadence de vos rappels intelligents et lancez votre espace Light sur-mesure.",
+        ctaLabel = "ACTIVER LIGHT"
+    )
+}
 
 @Composable
 fun OnboardingScreen(
@@ -155,6 +183,7 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val gradient = LocalLightGradient.current
+    val surfaceColor = MaterialTheme.colorScheme.surface
     val currentYear = remember { LocalDate.now().year }
 
     var step by rememberSaveable { mutableIntStateOf(0) } // 0..4 (5 steps)
@@ -197,7 +226,6 @@ fun OnboardingScreen(
     var hapticsEnabled by rememberSaveable { mutableStateOf(appSettings.hapticsEnabled) }
     var autoPlayAudioWithFocus by rememberSaveable { mutableStateOf(appSettings.autoPlayAudioWithFocus) }
 
-    // Habits step
     val selectedHabitTitles = remember {
         mutableStateListOf<String>().apply {
             adaptiveHabitSuggestionsFor(selectedProfession).take(3).forEach { add(it.title) }
@@ -206,7 +234,6 @@ fun OnboardingScreen(
     val customHabits = remember { mutableStateListOf<AdaptiveHabitTemplate>() }
     var newHabitText by rememberSaveable { mutableStateOf("") }
 
-    // Notifications step
     var notificationsEnabled by rememberSaveable {
         mutableStateOf(initialProfile?.notificationsEnabled ?: appSettings.notificationsEnabled)
     }
@@ -253,18 +280,11 @@ fun OnboardingScreen(
         if (step > 0) step-- else if (canSkipOrDismiss) onSkip()
     }
 
-    val progressFraction by animateFloatAsState(
-        targetValue = (step + 1).toFloat() / totalSteps.toFloat(),
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-        label = "onboardingProgress"
-    )
-
     val suggestionsForProfession = remember(selectedProfession) {
         adaptiveHabitSuggestionsFor(selectedProfession)
     }
 
     val canAdvanceCurrentStep = when (step) {
-        0 -> displayName.isNotBlank() || true // allowed with fallback, though name encouraged
         1 -> selectedProfession != UserProfession.OTHER || customProfession.isNotBlank()
         else -> true
     }
@@ -293,308 +313,340 @@ fun OnboardingScreen(
         )
     }
 
-    GradientScreenSurface {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.TopCenter
-        ) {
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(surfaceColor)
+            .navigationBarsPadding()
+    ) {
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally(
+                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                ) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220)))
+                    .togetherWith(
+                        slideOutHorizontally(
+                            animationSpec = tween(220, easing = FastOutSlowInEasing)
+                        ) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(150))
+                    )
+            },
+            modifier = Modifier.fillMaxSize(),
+            label = "wavyOnboardingStep"
+        ) { currentStep ->
+            // Alternating layout inspired by the wavy split-screen reference:
+            // Odd steps (1, 3) place the full-bleed wavy hero at the TOP;
+            // Even steps (0, 2, 4) place the clean content at the TOP and the wavy landscape at the BOTTOM.
+            val isTopHero = currentStep % 2 == 1
+            val meta = stepMetaFor(currentStep, displayName, selectedGender)
+            val isLast = currentStep == totalSteps - 1
+            val professionLabel = selectedProfession.labelFor(selectedGender, customProfession)
+
             Column(
                 modifier = Modifier
-                    .widthIn(max = 680.dp)
                     .fillMaxSize()
-                    .padding(horizontal = 20.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top progress & navigation bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    if (step > 0 || canSkipOrDismiss) {
-                        Surface(
-                            onClick = { if (step > 0) step-- else onSkip() },
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.90f),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("onboarding_back_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = "Étape précédente",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.size(48.dp))
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-                    ) {
-                        Text(
-                            text = "Étape ${step + 1} sur $totalSteps",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { progressFraction },
-                            modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(6.dp)
-                                .clip(CircleShape),
-                            color = gradient.accentColor,
-                            trackColor = Color.White.copy(alpha = 0.55f),
-                            strokeCap = StrokeCap.Round
-                        )
-                    }
-
-                    if (canSkipOrDismiss) {
-                        TextButton(
-                            onClick = onSkip,
-                            modifier = Modifier.testTag("onboarding_skip_button")
-                        ) {
-                            Text("Fermer", color = gradient.accentColor)
-                        }
-                    } else {
-                        TextButton(
-                            onClick = { submitAll() },
-                            modifier = Modifier.testTag("onboarding_quick_finish_button")
-                        ) {
-                            Text("Passer", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-
-                // Step Content Area
-                AnimatedContent(
-                    targetState = step,
-                    transitionSpec = {
-                        val forward = targetState > initialState
-                        (slideInHorizontally(
-                            animationSpec = tween(260, easing = FastOutSlowInEasing)
-                        ) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(220)))
-                            .togetherWith(
-                                slideOutHorizontally(
-                                    animationSpec = tween(200, easing = FastOutSlowInEasing)
-                                ) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(150))
-                            )
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = "onboardingStep"
-                ) { currentStep ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        OnboardingIllustration(
-                            page = currentStep,
+                if (isTopHero) {
+                    // Full-bleed top wavy illustration with floating translucent header controls
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OnboardingWavyArtwork(
+                            step = currentStep,
+                            isTopHero = true,
+                            surfaceColor = surfaceColor,
+                            gradient = gradient,
                             displayName = displayName,
-                            profession = selectedProfession.labelFor(selectedGender, customProfession),
-                            accent = gradient.accentColor,
+                            professionLabel = professionLabel,
                             activeHabitsCount = selectedHabitTitles.size,
                             notificationsEnabled = notificationsEnabled,
-                            themeName = chosenGradientId.replace('_', ' ')
+                            height = 232.dp + statusBarTop
                         )
-                        when (currentStep) {
-                            0 -> StepIdentityGenderAge(
-                                displayName = displayName,
-                                onDisplayNameChange = { displayName = it },
-                                selectedGender = selectedGender,
-                                onSelectGender = { selectedGender = it },
-                                age = age,
-                                birthYear = birthYear,
-                                ageInputText = ageInputText,
-                                birthYearInputText = birthYearInputText,
-                                currentYear = currentYear,
-                                onAgeInput = { raw ->
-                                    val digits = raw.filter { it.isDigit() }.take(2)
-                                    ageInputText = digits
-                                    digits.toIntOrNull()?.let { parsed ->
-                                        if (parsed in 8..99) {
-                                            age = parsed
-                                            birthYear = (currentYear - parsed).coerceIn(1940, currentYear - 8)
-                                            birthYearInputText = birthYear.toString()
-                                        }
-                                    }
-                                },
-                                onBirthYearInput = { raw ->
-                                    val digits = raw.filter { it.isDigit() }.take(4)
-                                    birthYearInputText = digits
-                                    digits.toIntOrNull()?.let { parsed ->
-                                        if (parsed in 1940..(currentYear - 8)) {
-                                            birthYear = parsed
-                                            age = (currentYear - parsed).coerceIn(8, 99)
-                                            ageInputText = age.toString()
-                                        }
-                                    }
-                                },
-                                onStepAge = { delta -> syncFromAge(age + delta) },
-                                onStepBirthYear = { delta -> syncFromBirthYear(birthYear + delta) },
-                                onSelectBirthYearPreset = { syncFromBirthYear(it) }
-                            )
-
-                            1 -> StepProfessionAndGoals(
-                                gender = selectedGender,
-                                selectedProfession = selectedProfession,
-                                customProfession = customProfession,
-                                majorDomain = majorDomain,
-                                dailyGoalTasks = dailyGoalTasks,
-                                adaptModulesToProfession = adaptModulesToProfession,
-                                onSelectProfession = { prof ->
-                                    selectedProfession = prof
-                                    if (!majorEditedManually) {
-                                        majorDomain = prof.defaultFocusDomain()
-                                    }
-                                    // Refresh habit selection to match newly chosen profession
-                                    selectedHabitTitles.clear()
-                                    adaptiveHabitSuggestionsFor(prof).take(3).forEach {
-                                        selectedHabitTitles.add(it.title)
-                                    }
-                                },
-                                onCustomProfessionChange = { customProfession = it },
-                                onMajorChange = {
-                                    majorEditedManually = true
-                                    majorDomain = it
-                                },
-                                onDailyGoalChange = { dailyGoalTasks = it },
-                                onAdaptModulesChange = { adaptModulesToProfession = it }
-                            )
-
-                            2 -> StepDesignStudio(
-                                selectedGradientId = chosenGradientId,
-                                hapticsEnabled = hapticsEnabled,
-                                autoPlayAudioWithFocus = autoPlayAudioWithFocus,
-                                onSelectGradient = { id ->
-                                    chosenGradientId = id
-                                    onPreviewGradient(id)
-                                },
-                                onToggleHaptics = { hapticsEnabled = it },
-                                onToggleAutoAudio = { autoPlayAudioWithFocus = it }
-                            )
-
-                            3 -> StepHabitsActivation(
-                                profession = selectedProfession,
-                                gender = selectedGender,
-                                suggestions = suggestionsForProfession,
-                                customHabits = customHabits,
-                                selectedTitles = selectedHabitTitles,
-                                newHabitText = newHabitText,
-                                onNewHabitTextChange = { newHabitText = it },
-                                onToggleHabit = { title ->
-                                    if (selectedHabitTitles.contains(title)) {
-                                        selectedHabitTitles.remove(title)
-                                    } else {
-                                        selectedHabitTitles.add(title)
-                                    }
-                                },
-                                onAddCustomHabit = {
-                                    val clean = newHabitText.trim()
-                                    if (clean.isNotBlank()) {
-                                        val created = AdaptiveHabitTemplate(
-                                            title = clean,
-                                            subtitle = "Habitude personnelle activée dès l'onboarding",
-                                            category = HabitCategory.LIFE,
-                                            iconKey = "sparkles",
-                                            colorIndex = (customHabits.size % 6).toLong()
-                                        )
-                                        customHabits.add(created)
-                                        if (!selectedHabitTitles.contains(clean)) {
-                                            selectedHabitTitles.add(clean)
-                                        }
-                                        newHabitText = ""
-                                    }
-                                }
-                            )
-
-                            4 -> StepNotificationsAndSummary(
-                                displayName = displayName,
-                                gender = selectedGender,
-                                age = age,
-                                birthYear = birthYear,
-                                profession = selectedProfession,
-                                customProfession = customProfession,
-                                majorDomain = majorDomain,
-                                selectedGradientId = chosenGradientId,
-                                activeHabitsCount = selectedHabitTitles.size,
-                                notificationsEnabled = notificationsEnabled,
-                                notificationFrequency = notificationFrequency,
-                                systemPermissionGranted = systemNotifPermissionGranted,
-                                onToggleNotifications = { enabled ->
-                                    notificationsEnabled = enabled
-                                    if (enabled) {
-                                        if (notificationFrequency == NotificationFrequency.OFF) {
-                                            notificationFrequency = NotificationFrequency.DAILY
-                                        }
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                            !LightNotificationHelper.hasNotificationPermission(context)
-                                        ) {
-                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                    }
-                                },
-                                onRequestSystemPermission = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                },
-                                onSelectFrequency = { freq ->
-                                    notificationFrequency = freq
-                                    notificationsEnabled = freq != NotificationFrequency.OFF
-                                }
-                            )
-                        }
+                        OnboardingTopChrome(
+                            step = currentStep,
+                            totalSteps = totalSteps,
+                            canSkipOrDismiss = canSkipOrDismiss,
+                            onFloatingBackdrop = true,
+                            onBack = { if (step > 0) step-- else onSkip() },
+                            onSkipOrQuickFinish = { if (canSkipOrDismiss) onSkip() else submitAll() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 10.dp)
+                        )
                     }
+                } else {
+                    // Clean white/surface top chrome for even steps
+                    OnboardingTopChrome(
+                        step = currentStep,
+                        totalSteps = totalSteps,
+                        canSkipOrDismiss = canSkipOrDismiss,
+                        onFloatingBackdrop = false,
+                        onBack = { if (step > 0) step-- else onSkip() },
+                        onSkipOrQuickFinish = { if (canSkipOrDismiss) onSkip() else submitAll() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 640.dp)
+                            .statusBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    )
                 }
 
-                // Bottom Action CTA
-                Box(
+                // Centered Editorial Header + Dots + Interactive Controls + Pill CTA
+                Column(
                     modifier = Modifier
+                        .widthIn(max = 580.dp)
                         .fillMaxWidth()
-                        .padding(vertical = 14.dp)
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val isLast = step == totalSteps - 1
+                    Spacer(modifier = Modifier.height(if (isTopHero) 4.dp else 10.dp))
+
+                    Text(
+                        text = meta.headline,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 26.sp,
+                            letterSpacing = 1.2.sp
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = gradient.accentColor,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = meta.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    OnboardingDotIndicators(
+                        totalSteps = totalSteps,
+                        currentStep = currentStep,
+                        accentColor = gradient.accentColor,
+                        onSelectStep = { target ->
+                            if (target <= currentStep || canAdvanceCurrentStep) {
+                                step = target
+                            }
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Step-specific interactive content
+                    when (currentStep) {
+                        0 -> StepIdentityGenderAge(
+                            displayName = displayName,
+                            onDisplayNameChange = { displayName = it },
+                            selectedGender = selectedGender,
+                            onSelectGender = { selectedGender = it },
+                            age = age,
+                            birthYear = birthYear,
+                            ageInputText = ageInputText,
+                            birthYearInputText = birthYearInputText,
+                            currentYear = currentYear,
+                            onAgeInput = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(2)
+                                ageInputText = digits
+                                digits.toIntOrNull()?.let { parsed ->
+                                    if (parsed in 8..99) {
+                                        age = parsed
+                                        birthYear = (currentYear - parsed).coerceIn(1940, currentYear - 8)
+                                        birthYearInputText = birthYear.toString()
+                                    }
+                                }
+                            },
+                            onBirthYearInput = { raw ->
+                                val digits = raw.filter { it.isDigit() }.take(4)
+                                birthYearInputText = digits
+                                digits.toIntOrNull()?.let { parsed ->
+                                    if (parsed in 1940..(currentYear - 8)) {
+                                        birthYear = parsed
+                                        age = (currentYear - parsed).coerceIn(8, 99)
+                                        ageInputText = age.toString()
+                                    }
+                                }
+                            },
+                            onStepAge = { delta -> syncFromAge(age + delta) },
+                            onStepBirthYear = { delta -> syncFromBirthYear(birthYear + delta) },
+                            onSelectBirthYearPreset = { syncFromBirthYear(it) }
+                        )
+
+                        1 -> StepProfessionAndGoals(
+                            gender = selectedGender,
+                            selectedProfession = selectedProfession,
+                            customProfession = customProfession,
+                            majorDomain = majorDomain,
+                            dailyGoalTasks = dailyGoalTasks,
+                            adaptModulesToProfession = adaptModulesToProfession,
+                            onSelectProfession = { prof ->
+                                selectedProfession = prof
+                                if (!majorEditedManually) {
+                                    majorDomain = prof.defaultFocusDomain()
+                                }
+                                selectedHabitTitles.clear()
+                                adaptiveHabitSuggestionsFor(prof).take(3).forEach {
+                                    selectedHabitTitles.add(it.title)
+                                }
+                            },
+                            onCustomProfessionChange = { customProfession = it },
+                            onMajorChange = {
+                                majorEditedManually = true
+                                majorDomain = it
+                            },
+                            onDailyGoalChange = { dailyGoalTasks = it },
+                            onAdaptModulesChange = { adaptModulesToProfession = it }
+                        )
+
+                        2 -> StepDesignStudio(
+                            selectedGradientId = chosenGradientId,
+                            hapticsEnabled = hapticsEnabled,
+                            autoPlayAudioWithFocus = autoPlayAudioWithFocus,
+                            onSelectGradient = { id ->
+                                chosenGradientId = id
+                                onPreviewGradient(id)
+                            },
+                            onToggleHaptics = { hapticsEnabled = it },
+                            onToggleAutoAudio = { autoPlayAudioWithFocus = it }
+                        )
+
+                        3 -> StepHabitsActivation(
+                            profession = selectedProfession,
+                            gender = selectedGender,
+                            suggestions = suggestionsForProfession,
+                            customHabits = customHabits,
+                            selectedTitles = selectedHabitTitles,
+                            newHabitText = newHabitText,
+                            onNewHabitTextChange = { newHabitText = it },
+                            onToggleHabit = { title ->
+                                if (selectedHabitTitles.contains(title)) {
+                                    selectedHabitTitles.remove(title)
+                                } else {
+                                    selectedHabitTitles.add(title)
+                                }
+                            },
+                            onAddCustomHabit = {
+                                val clean = newHabitText.trim()
+                                if (clean.isNotBlank()) {
+                                    val created = AdaptiveHabitTemplate(
+                                        title = clean,
+                                        subtitle = "Habitude personnelle activée dès l'onboarding",
+                                        category = HabitCategory.LIFE,
+                                        iconKey = "sparkles",
+                                        colorIndex = (customHabits.size % 6).toLong()
+                                    )
+                                    customHabits.add(created)
+                                    if (!selectedHabitTitles.contains(clean)) {
+                                        selectedHabitTitles.add(clean)
+                                    }
+                                    newHabitText = ""
+                                }
+                            }
+                        )
+
+                        4 -> StepNotificationsAndSummary(
+                            displayName = displayName,
+                            gender = selectedGender,
+                            age = age,
+                            birthYear = birthYear,
+                            profession = selectedProfession,
+                            customProfession = customProfession,
+                            majorDomain = majorDomain,
+                            selectedGradientId = chosenGradientId,
+                            activeHabitsCount = selectedHabitTitles.size,
+                            notificationsEnabled = notificationsEnabled,
+                            notificationFrequency = notificationFrequency,
+                            systemPermissionGranted = systemNotifPermissionGranted,
+                            onToggleNotifications = { enabled ->
+                                notificationsEnabled = enabled
+                                if (enabled) {
+                                    if (notificationFrequency == NotificationFrequency.OFF) {
+                                        notificationFrequency = NotificationFrequency.DAILY
+                                    }
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !LightNotificationHelper.hasNotificationPermission(context)
+                                    ) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                }
+                            },
+                            onRequestSystemPermission = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                            onSelectFrequency = { freq ->
+                                notificationFrequency = freq
+                                notificationsEnabled = freq != NotificationFrequency.OFF
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Reference-style centered pill CTA button + subtle secondary action
                     Button(
-                        onClick = {
-                            if (isLast) submitAll() else step++
-                        },
+                        onClick = { if (isLast) submitAll() else step++ },
                         enabled = canAdvanceCurrentStep,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = gradient.accentColor,
                             contentColor = Color.White
                         ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
+                            .widthIn(min = 210.dp, max = 300.dp)
+                            .fillMaxWidth(0.72f)
+                            .height(50.dp)
                             .testTag(if (isLast) "onboarding_finish_button" else "onboarding_next_button")
                     ) {
                         Text(
-                            text = if (isLast) "Activer mon espace Light" else "Continuer",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = if (isLast) Icons.Rounded.RocketLaunch else Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp)
+                            text = meta.ctaLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.9.sp),
+                            fontWeight = FontWeight.Bold
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    TextButton(
+                        onClick = { if (canSkipOrDismiss) onSkip() else submitAll() },
+                        modifier = Modifier
+                            .height(LightTouchTarget.minimum)
+                            .testTag(if (canSkipOrDismiss) "onboarding_secondary_skip" else "onboarding_secondary_pass")
+                    ) {
+                        Text(
+                            text = if (canSkipOrDismiss) "FERMER" else "PASSER",
+                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = gradient.accentColor.copy(alpha = 0.78f)
+                        )
+                    }
+                }
+
+                if (!isTopHero) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OnboardingWavyArtwork(
+                        step = currentStep,
+                        isTopHero = false,
+                        surfaceColor = surfaceColor,
+                        gradient = gradient,
+                        displayName = displayName,
+                        professionLabel = professionLabel,
+                        activeHabitsCount = selectedHabitTitles.size,
+                        notificationsEnabled = notificationsEnabled,
+                        height = 216.dp
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
@@ -602,196 +654,85 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingIllustration(
-    page: Int,
-    displayName: String,
-    profession: String,
-    accent: Color,
-    activeHabitsCount: Int,
-    notificationsEnabled: Boolean,
-    themeName: String
+private fun OnboardingTopChrome(
+    step: Int,
+    totalSteps: Int,
+    canSkipOrDismiss: Boolean,
+    onFloatingBackdrop: Boolean,
+    onBack: () -> Unit,
+    onSkipOrQuickFinish: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val pageTitle = when (page) {
-        0 -> "Un espace à votre image"
-        1 -> "Votre quotidien, clarifié"
-        2 -> "Une ambiance qui vous ressemble"
-        3 -> "Les petits pas font la différence"
-        else -> "Au bon moment, jamais trop"
-    }
-    val pageIcon = when (page) {
-        0 -> Icons.Rounded.Person
-        1 -> Icons.Rounded.School
-        2 -> Icons.Rounded.Palette
-        3 -> Icons.Rounded.CheckCircle
-        else -> Icons.Rounded.NotificationsActive
+    val gradient = LocalLightGradient.current
+    val pillBg = if (onFloatingBackdrop) {
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(172.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(accent.copy(alpha = 0.075f))
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            drawCircle(
-                color = accent.copy(alpha = 0.11f),
-                radius = size.minDimension * 0.34f,
-                center = Offset(size.width * 0.11f, size.height * 0.98f)
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.72f),
-                radius = size.minDimension * 0.23f,
-                center = Offset(size.width * 0.91f, size.height * 0.12f)
-            )
-            drawRoundRect(
-                color = accent.copy(alpha = 0.08f),
-                topLeft = Offset(size.width * 0.79f, size.height * 0.69f),
-                size = Size(size.width * 0.15f, size.height * 0.18f),
-                cornerRadius = CornerRadius(14.dp.toPx())
+        if (step > 0 || canSkipOrDismiss) {
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = pillBg,
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .size(LightTouchTarget.minimum)
+                    .testTag("onboarding_back_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Étape précédente",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.size(LightTouchTarget.minimum))
+        }
+
+        Surface(
+            shape = CircleShape,
+            color = pillBg,
+            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        ) {
+            Text(
+                text = "Étape ${step + 1} / $totalSteps",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
             )
         }
 
         Surface(
+            onClick = onSkipOrQuickFinish,
+            shape = CircleShape,
+            color = pillBg,
+            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 300.dp)
-                .fillMaxWidth(0.84f),
-            shape = RoundedCornerShape(23.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-            shadowElevation = 7.dp
+                .height(LightTouchTarget.minimum)
+                .testTag(if (canSkipOrDismiss) "onboarding_skip_button" else "onboarding_quick_finish_button")
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 14.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(accent.copy(alpha = 0.13f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(pageIcon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = pageTitle,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "LIGHT · VOTRE ESPACE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
-                }
-
-                when (page) {
-                    0 -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = CircleShape, color = accent.copy(alpha = 0.13f), modifier = Modifier.size(35.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = displayName.trim().firstOrNull()?.uppercase() ?: "✦",
-                                    color = accent,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(displayName.ifBlank { "Votre prénom" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Un profil pensé pour vous", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    1 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(profession, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
-                        MiniScheduleLine("08:30", "Session de travail", accent, 0.74f)
-                        MiniScheduleLine("10:00", "Pause & respiration", accent, 0.48f)
-                    }
-                    2 -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
-                            listOf(Color(0xFFFFAE63), Color(0xFFEC719F), accent, Color(0xFF61B8CE)).forEachIndexed { index, color ->
-                                Box(
-                                    Modifier
-                                        .size(if (index == 2) 27.dp else 22.dp)
-                                        .clip(CircleShape)
-                                        .background(color)
-                                )
-                            }
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(themeName.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Aperçu en direct", style = MaterialTheme.typography.labelSmall, color = accent)
-                        }
-                    }
-                    3 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("$activeHabitsCount habitudes sélectionnées", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
-                        MiniHabitLine("Préparer ma journée", true, accent)
-                        MiniHabitLine("Faire une pause", activeHabitsCount > 1, accent)
-                    }
-                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(if (notificationsEnabled) accent.copy(alpha = 0.13f) else Color(0xFFF0EFF4)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (notificationsEnabled) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
-                                contentDescription = null,
-                                tint = if (notificationsEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(if (notificationsEnabled) "Rappel activé · 18:00" else "Rappels en pause", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                            Text("Votre rythme, vos règles", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                Text(
+                    text = if (canSkipOrDismiss) "Fermer" else "Passer",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (canSkipOrDismiss) gradient.accentColor else MaterialTheme.colorScheme.onSurface
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun MiniScheduleLine(time: String, label: String, accent: Color, progress: Float) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        Box(
-            Modifier
-                .width((48 * progress).dp)
-                .height(5.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.64f))
-        )
-    }
-}
-
-@Composable
-private fun MiniHabitLine(title: String, checked: Boolean, accent: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-            contentDescription = null,
-            tint = if (checked) accent else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(15.dp)
-        )
-        Spacer(Modifier.width(7.dp))
-        Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -813,25 +754,8 @@ private fun StepIdentityGenderAge(
     onSelectBirthYearPreset: (Int) -> Unit
 ) {
     val gradient = LocalLightGradient.current
-    val greetingPreview = if (selectedGender == UserGender.FEMININE) {
-        "Bienvenue${if (displayName.isNotBlank()) ", $displayName" else ""} ! Prête à organiser votre quotidien ?"
-    } else {
-        "Bienvenue${if (displayName.isNotBlank()) ", $displayName" else ""} ! Prêt à organiser votre quotidien ?"
-    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            text = "Faisons connaissance",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = greetingPreview,
-            style = MaterialTheme.typography.bodyMedium,
-            color = gradient.accentColor,
-            fontWeight = FontWeight.Medium
-        )
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppleCard(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Votre prénom",
@@ -854,19 +778,17 @@ private fun StepIdentityGenderAge(
                     .fillMaxWidth()
                     .testTag("onboarding_name_input")
             )
-        }
 
-        // Gender selector: Féminin / Masculin
-        AppleCard(modifier = Modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "Genre (pour accorder toute l'interface)",
+                text = "Genre (accorde toute l'interface)",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 listOf(
                     Triple(UserGender.FEMININE, Icons.Rounded.Female, "Féminin"),
@@ -875,7 +797,7 @@ private fun StepIdentityGenderAge(
                     val selected = selectedGender == gender
                     Surface(
                         onClick = { onSelectGender(gender) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (selected) gradient.softContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         border = BorderStroke(
                             if (selected) 1.5.dp else 0.8.dp,
@@ -886,7 +808,7 @@ private fun StepIdentityGenderAge(
                             .testTag("onboarding_gender_${gender.key}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
@@ -894,9 +816,9 @@ private fun StepIdentityGenderAge(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = if (selected) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleSmall,
@@ -909,7 +831,6 @@ private fun StepIdentityGenderAge(
             }
         }
 
-        // Age & Birth Year synchronized interactive picker
         AppleCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -919,7 +840,7 @@ private fun StepIdentityGenderAge(
                     imageVector = Icons.Rounded.Cake,
                     contentDescription = null,
                     tint = gradient.accentColor,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
                 Text(
                     text = "Âge & année de naissance",
@@ -927,20 +848,19 @@ private fun StepIdentityGenderAge(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Age input + stepper
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Âge ($age ans)",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
                         value = ageInputText,
                         onValueChange = onAgeInput,
@@ -956,29 +876,22 @@ private fun StepIdentityGenderAge(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        IconButton(
-                            onClick = { onStepAge(-1) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = { onStepAge(-1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Rounded.Remove, contentDescription = "Diminuer l'âge")
                         }
-                        IconButton(
-                            onClick = { onStepAge(1) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = { onStepAge(1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Rounded.Add, contentDescription = "Augmenter l'âge", tint = gradient.accentColor)
                         }
                     }
                 }
 
-                // Birth year input + stepper
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Année ($birthYear)",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
                         value = birthYearInputText,
                         onValueChange = onBirthYearInput,
@@ -993,16 +906,10 @@ private fun StepIdentityGenderAge(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        IconButton(
-                            onClick = { onStepBirthYear(-1) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = { onStepBirthYear(-1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Rounded.Remove, contentDescription = "Année précédente")
                         }
-                        IconButton(
-                            onClick = { onStepBirthYear(1) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = { onStepBirthYear(1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Rounded.Add, contentDescription = "Année suivante", tint = gradient.accentColor)
                         }
                     }
@@ -1089,18 +996,7 @@ private fun StepProfessionAndGoals(
         )
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            text = "Votre activité principale",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = "Light adapte vos catégories, vos habitudes, vos modules et le ton de l'assistant IA à votre profil.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppleCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { (prof, icon, copy) ->
@@ -1126,7 +1022,7 @@ private fun StepProfessionAndGoals(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(if (isSelected) gradient.accentColor else Color.White),
+                                    .background(if (isSelected) gradient.accentColor else MaterialTheme.colorScheme.surface),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -1278,34 +1174,7 @@ private fun StepDesignStudio(
 ) {
     val gradient = LocalLightGradient.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(gradient.appBrush()),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Palette, contentDescription = null, tint = Color.White)
-            }
-            Column {
-                Text(
-                    text = "Design & atmosphère",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Touchez un dégradé pour le tester en direct",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LightGradients.all.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1336,7 +1205,7 @@ private fun StepDesignStudio(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Animations iOS douces à chaque interaction",
+                        text = "Animations douces à chaque interaction",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1398,33 +1267,13 @@ private fun StepHabitsActivation(
     val gradient = LocalLightGradient.current
     val combined = suggestions + customHabits
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AppleEmerald.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.SelfImprovement, contentDescription = null, tint = AppleEmerald)
-            }
-            Column {
-                Text(
-                    text = "Activez vos habitudes",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Sélection suggérée pour ${profession.labelFor(gender)} (${selectedTitles.size} active(s))",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Sélection suggérée pour ${profession.labelFor(gender)} (${selectedTitles.size} active(s))",
+            style = MaterialTheme.typography.labelMedium,
+            color = gradient.accentColor,
+            fontWeight = FontWeight.SemiBold
+        )
 
         AppleCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1529,38 +1378,7 @@ private fun StepNotificationsAndSummary(
     val gradientPreset = LightGradients.byId(selectedGradientId)
     val role = profession.labelFor(gender, customProfession)
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AppleIndigo.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (notificationsEnabled) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
-                    contentDescription = null,
-                    tint = gradient.accentColor
-                )
-            }
-            Column {
-                Text(
-                    text = "Notifications & rythme",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Choisissez quand Light vous envoie des rappels",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppleCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1612,7 +1430,7 @@ private fun StepNotificationsAndSummary(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Fréquence des rappels",
                 style = MaterialTheme.typography.titleSmall,
@@ -1667,7 +1485,6 @@ private fun StepNotificationsAndSummary(
             }
         }
 
-        // Full Personalized Adaptation Summary
         AppleCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

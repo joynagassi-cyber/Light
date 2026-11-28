@@ -75,9 +75,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -131,6 +128,8 @@ import com.example.ui.FocusKind
 import com.example.ui.StudyViewModel
 import com.example.ui.components.AgentChatTopBar
 import com.example.ui.components.AgentThreadsDrawerSheet
+import com.example.ui.components.BottomNavTabUi
+import com.example.ui.components.DualBottomNavigationBar
 import com.example.ui.components.GradientPickerSheet
 import com.example.ui.components.OfflineBanner
 import com.example.ui.theme.GradientScreenSurface
@@ -142,7 +141,7 @@ import com.example.ui.screens.WorkspaceProfilePage
 import com.example.ui.screens.navigationIcon
 import com.example.ui.theme.LightSpacing
 import com.example.ui.screens.AuthScreen
-import com.example.ui.screens.WelcomeScreen
+import com.example.data.repository.LocalTestStudyRepository
 import com.example.ui.screens.CountdownScreen
 import com.example.ui.screens.EisenhowerScreen
 import com.example.ui.screens.FocusAnalyticsScreen
@@ -261,6 +260,8 @@ private fun LightAppRoot() {
     }
 
     val user = currentUser
+    var guestModeActive by rememberSaveable { mutableStateOf(false) }
+
     if (!startupChecked) {
         LightThemeProvider(
             selectedGradientId = localGradientId,
@@ -276,43 +277,46 @@ private fun LightAppRoot() {
                 CircularProgressIndicator(color = LocalLightGradient.current.accentColor)
             }
         }
-    } else if (user != null && auth != null) {
+    } else if ((user != null && auth != null) || guestModeActive) {
+        val activeUid = user?.uid ?: "local_guest_user"
         val activeAuth = auth
-        val cloudRepository = remember(context, user.uid, activeAuth) {
-            val databaseId = context.applicationContext.getString(R.string.firestore_database_id)
-            val db = FirebaseFirestore.getInstance(databaseId).also { firestore ->
-                runCatching {
-                    firestore.firestoreSettings = FirebaseFirestoreSettings.Builder()
-                        .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
-                        .build()
+        val repositoryFactory: (android.app.Application) -> StudyWorkspaceRepository = { app ->
+            if (user != null && activeAuth != null) {
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId).also { firestore ->
+                    runCatching {
+                        firestore.firestoreSettings = FirebaseFirestoreSettings.Builder()
+                            .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
+                            .build()
+                    }
                 }
+                StudyRepository(db, activeAuth)
+            } else {
+                LocalTestStudyRepository(app)
             }
-            StudyRepository(db, activeAuth)
         }
-        key(user.uid) {
+        key(activeUid) {
             AuthenticatedStudyShell(
-                userId = user.uid,
-                initialDisplayName = user.displayName ?: "Étudiante",
-                initialEmail = user.email ?: "",
-                photoUrl = user.photoUrl?.toString(),
+                userId = activeUid,
+                initialDisplayName = user?.displayName ?: "Étudiante",
+                initialEmail = user?.email ?: "invite@light.app",
+                photoUrl = user?.photoUrl?.toString(),
                 isOnlineFlow = networkMonitor.isOnline,
                 themeStore = themeStore,
-                repositoryFactory = { cloudRepository },
+                repositoryFactory = repositoryFactory,
             )
         }
     } else {
-        var showWelcome by rememberSaveable { mutableStateOf(true) }
         LightThemeProvider(
             selectedGradientId = localGradientId,
             selectedThemeId = themeSettings.selectedThemeId,
             appearanceModeKey = themeSettings.appearanceMode,
             glassEnabled = themeSettings.glassEnabled
         ) {
-            if (showWelcome) {
-                WelcomeScreen(onContinueToSignIn = { showWelcome = false })
-            } else {
-                AuthScreen(onAuthSuccess = { startupChecked = true })
-            }
+            AuthScreen(
+                onAuthSuccess = { startupChecked = true },
+                onContinueAsGuest = { guestModeActive = true }
+            )
         }
     }
 }
@@ -368,6 +372,7 @@ private fun AuthenticatedStudyShell(
     val featureTabs = LightTab.entries.filterNot { it == LightTab.MORE }
     val navTabByRoute = featureTabs.associateBy { it.route }
     val navTabs = navigationLayout.visible.mapNotNull(navTabByRoute::get) + LightTab.MORE
+    val excessTabs = navigationLayout.overflow.mapNotNull(navTabByRoute::get)
     val aiPlanState by viewModel.aiPlanState.collectAsStateWithLifecycle()
     val agentMessages by viewModel.agentMessages.collectAsStateWithLifecycle()
     val agentThreads by viewModel.agentThreads.collectAsStateWithLifecycle()
@@ -407,6 +412,7 @@ private fun AuthenticatedStudyShell(
     var currentTab by rememberSaveable { mutableStateOf(LightTab.HOME) }
     var activeMorePage by rememberSaveable { mutableStateOf<MoreSubPage?>(null) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
+    var upperNavExpanded by rememberSaveable { mutableStateOf(false) }
     var focusProfileCreateTrigger by remember { mutableIntStateOf(0) }
     var initialFocusProfileDetailId by rememberSaveable { mutableStateOf("") }
     var habitCreateTrigger by remember { mutableIntStateOf(0) }
@@ -422,6 +428,14 @@ private fun AuthenticatedStudyShell(
     var showSettingsOverlay by rememberSaveable { mutableStateOf(false) }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var profileOpenedFromAvatar by rememberSaveable { mutableStateOf(false) }
+    var navigationOpenedDirectly by rememberSaveable { mutableStateOf(false) }
+    val openNavigationEditorDirectly: () -> Unit = {
+        upperNavExpanded = false
+        moreMenuExpanded = false
+        navigationOpenedDirectly = true
+        settingsPage = SettingsPage.NAVIGATION
+        showSettingsOverlay = true
+    }
     val backFromSettingsPage: () -> Unit = {
         when (settingsPage) {
             SettingsPage.ADD_COURSE -> settingsPage = SettingsPage.COURSES
@@ -430,8 +444,14 @@ private fun AuthenticatedStudyShell(
                 profileOpenedFromAvatar = false
                 settingsPage = null
             }
+            SettingsPage.NAVIGATION -> {
+                if (navigationOpenedDirectly) showSettingsOverlay = false
+                navigationOpenedDirectly = false
+                settingsPage = null
+            }
             else -> {
                 profileOpenedFromAvatar = false
+                navigationOpenedDirectly = false
                 settingsPage = null
             }
         }
@@ -490,6 +510,10 @@ private fun AuthenticatedStudyShell(
         } else if (showSettingsOverlay && !showTaskCreation) {
             BackHandler {
                 if (settingsPage != null) backFromSettingsPage() else showSettingsOverlay = false
+            }
+        } else if (upperNavExpanded && !showSettingsOverlay && !showTaskCreation) {
+            BackHandler {
+                upperNavExpanded = false
             }
         } else if (currentTab == LightTab.MORE && activeMorePage != null && !showTaskCreation) {
             BackHandler {
@@ -559,20 +583,6 @@ private fun AuthenticatedStudyShell(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 700.dp
 
-            val overflowPages = listOf(
-                MoreSubPage.AGENT to Icons.Rounded.AutoAwesome,
-                MoreSubPage.LIBRARY to Icons.Rounded.Description,
-                MoreSubPage.FOCUS_PROFILES to Icons.Rounded.School,
-                MoreSubPage.FOCUS_ANALYTICS to Icons.Rounded.Insights,
-                MoreSubPage.PROGRESS to Icons.Rounded.BarChart,
-                MoreSubPage.HABITS to Icons.Rounded.SelfImprovement,
-                MoreSubPage.COUNTDOWN to Icons.Rounded.Event,
-                MoreSubPage.SEARCH to Icons.Rounded.Search,
-                MoreSubPage.PROJECTS to Icons.Rounded.DateRange,
-                MoreSubPage.CHAT to Icons.Rounded.Forum
-            )
-            val pendingCount = tasks.count { !it.completed }
-
             val showContextFab = !showSettingsOverlay && !showTaskCreation && when {
                 currentTab == LightTab.MORE -> activeMorePage in setOf(
                     MoreSubPage.FOCUS_PROFILES,
@@ -593,55 +603,21 @@ private fun AuthenticatedStudyShell(
                     onDismissRequest = onDismiss,
                     modifier = Modifier.testTag("more_overflow_menu")
                 ) {
-                    featureTabs.filter { it.route in navigationLayout.hidden }.forEach { tab ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(tab.labelRes)) },
-                            leadingIcon = { Icon(navigationIcon(navigationLayout.icons[tab.route]) ?: tab.unselectedIcon, null) },
-                            onClick = { onDismiss(); currentTab = tab },
-                            modifier = Modifier.testTag("more_hidden_${tab.route}"),
-                        )
-                    }
-                    overflowPages.forEach { (page, icon) ->
-                        val badgeText = when (page) {
-                            MoreSubPage.AGENT -> "IA"
-                            MoreSubPage.LIBRARY -> libraryItems.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.FOCUS_PROFILES -> focusProfiles.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.HABITS -> habits.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.COUNTDOWN -> countdowns.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.SEARCH, MoreSubPage.PROJECTS -> pendingCount.takeIf { it > 0 }?.toString()
-                            MoreSubPage.CHAT -> "Beta"
-                            else -> null
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (badgeText != null) "${page.title} · $badgeText" else page.title,
-                                    fontWeight = if (currentTab == LightTab.MORE && activeMorePage == page) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (currentTab == LightTab.MORE && activeMorePage == page) gradient.accentColor else MaterialTheme.colorScheme.onSurface
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (currentTab == LightTab.MORE && activeMorePage == page) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            onClick = {
-                                onDismiss()
-                                if (page != MoreSubPage.FOCUS_PROFILES) {
-                                    initialFocusProfileDetailId = ""
-                                }
-                                activeMorePage = page
-                                currentTab = LightTab.MORE
-                            },
-                            modifier = Modifier.testTag("more_menu_${page.key}")
-                        )
-                    }
-                    HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Toutes les pages (Explorer)") },
-                        leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null) },
+                        text = {
+                            Text(
+                                text = "Toutes les pages (Explorer)",
+                                fontWeight = if (currentTab == LightTab.MORE && activeMorePage == null) FontWeight.Bold else FontWeight.Normal,
+                                color = if (currentTab == LightTab.MORE && activeMorePage == null) gradient.accentColor else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Explore,
+                                contentDescription = null,
+                                tint = if (currentTab == LightTab.MORE && activeMorePage == null) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
                         onClick = {
                             onDismiss()
                             initialFocusProfileDetailId = ""
@@ -650,7 +626,44 @@ private fun AuthenticatedStudyShell(
                         },
                         modifier = Modifier.testTag("more_menu_explorer")
                     )
-
+                    DropdownMenuItem(
+                        text = { Text("Organiser la barre (Drag & Drop)") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Tune,
+                                contentDescription = null,
+                                tint = gradient.accentColor
+                            )
+                        },
+                        onClick = {
+                            onDismiss()
+                            openNavigationEditorDirectly()
+                        },
+                        modifier = Modifier.testTag("more_menu_customize_nav")
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Assistant Light · IA",
+                                fontWeight = if (currentTab == LightTab.MORE && activeMorePage == MoreSubPage.AGENT) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = gradient.accentColor
+                            )
+                        },
+                        onClick = {
+                            onDismiss()
+                            initialFocusProfileDetailId = ""
+                            activeMorePage = MoreSubPage.AGENT
+                            currentTab = LightTab.MORE
+                        },
+                        modifier = Modifier.testTag("more_menu_agent")
+                    )
                 }
             }
 
@@ -745,61 +758,59 @@ private fun AuthenticatedStudyShell(
                 },
                 bottomBar = {
                     if (!useRail) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 6.dp
-                        ) {
-                            NavigationBar(
-                                containerColor = Color.Transparent,
-                                windowInsets = WindowInsets.navigationBars,
-                                tonalElevation = 0.dp
-                            ) {
-                                navTabs.forEach { tab ->
-                                    val selected = currentTab == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = {
-                                            if (tab == LightTab.MORE) {
-                                                moreMenuExpanded = true
-                                            } else {
-                                                currentTab = tab
-                                            }
-                                        },
-                                        icon = {
-                                            Box {
-                                                Icon(
-                                                    imageVector = navigationIcon(navigationLayout.icons[tab.route]) ?: if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                    contentDescription = stringResource(tab.labelRes),
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                                if (tab == LightTab.MORE) {
-                                                    MoreOverflowDropdown(
-                                                        expanded = moreMenuExpanded,
-                                                        onDismiss = { moreMenuExpanded = false }
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        label = {
-                                            Text(
-                                                text = stringResource(tab.labelRes),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                maxLines = 1
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = gradient.accentColor,
-                                            selectedTextColor = gradient.accentColor,
-                                            indicatorColor = gradient.softContainer,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ),
-                                        modifier = Modifier.testTag("nav_tab_${tab.route}")
-                                    )
-                                }
-                            }
+                        val lowerUiTabs = navTabs.map { tab ->
+                            val resolvedIcon = navigationIcon(navigationLayout.icons[tab.route])
+                            BottomNavTabUi(
+                                route = tab.route,
+                                label = stringResource(tab.labelRes),
+                                selectedIcon = resolvedIcon ?: tab.selectedIcon,
+                                unselectedIcon = resolvedIcon ?: tab.unselectedIcon,
+                                isExplorer = tab == LightTab.MORE
+                            )
                         }
+                        val excessUiTabs = excessTabs.map { tab ->
+                            val resolvedIcon = navigationIcon(navigationLayout.icons[tab.route])
+                            BottomNavTabUi(
+                                route = tab.route,
+                                label = stringResource(tab.labelRes),
+                                selectedIcon = resolvedIcon ?: tab.selectedIcon,
+                                unselectedIcon = resolvedIcon ?: tab.unselectedIcon
+                            )
+                        }
+                        DualBottomNavigationBar(
+                            lowerTabs = lowerUiTabs,
+                            excessTabs = excessUiTabs,
+                            activeRoute = currentTab.route,
+                            upperExpanded = upperNavExpanded,
+                            onSelectLowerTab = { route ->
+                                if (route == LightTab.MORE.route) {
+                                    upperNavExpanded = false
+                                    moreMenuExpanded = true
+                                } else {
+                                    navTabByRoute[route]?.let {
+                                        currentTab = it
+                                        upperNavExpanded = false
+                                    }
+                                }
+                            },
+                            onSelectExcessTab = { route ->
+                                navTabByRoute[route]?.let {
+                                    currentTab = it
+                                    upperNavExpanded = false
+                                }
+                            },
+                            onToggleUpperNav = {
+                                moreMenuExpanded = false
+                                upperNavExpanded = !upperNavExpanded
+                            },
+                            onOpenNavigationEditor = openNavigationEditorDirectly,
+                            explorerDropdownContent = {
+                                MoreOverflowDropdown(
+                                    expanded = moreMenuExpanded,
+                                    onDismiss = { moreMenuExpanded = false }
+                                )
+                            }
+                        )
                     }
                 }
             ) { innerPadding ->
@@ -851,6 +862,46 @@ private fun AuthenticatedStudyShell(
                                     modifier = Modifier.testTag("nav_rail_${tab.route}")
                                 )
                             }
+                            NavigationRailItem(
+                                selected = upperNavExpanded || currentTab in excessTabs,
+                                onClick = { upperNavExpanded = !upperNavExpanded },
+                                icon = {
+                                    Box {
+                                        Icon(
+                                            imageVector = Icons.Rounded.MoreVert,
+                                            contentDescription = "Pages excédentes"
+                                        )
+                                        DropdownMenu(
+                                            expanded = upperNavExpanded,
+                                            onDismissRequest = { upperNavExpanded = false }
+                                        ) {
+                                            excessTabs.forEach { tab ->
+                                                DropdownMenuItem(
+                                                    text = { Text(stringResource(tab.labelRes)) },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            navigationIcon(navigationLayout.icons[tab.route]) ?: tab.selectedIcon,
+                                                            contentDescription = null
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        upperNavExpanded = false
+                                                        currentTab = tab
+                                                    }
+                                                )
+                                            }
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                text = { Text("Organiser la barre (Drag & Drop)") },
+                                                leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null) },
+                                                onClick = { openNavigationEditorDirectly() }
+                                            )
+                                        }
+                                    }
+                                },
+                                label = { Text("Plus") },
+                                modifier = Modifier.testTag("nav_rail_more_dots")
+                            )
                         }
                     }
 
@@ -978,6 +1029,7 @@ private fun AuthenticatedStudyShell(
                                     onToggleAudioPlayPause = viewModel::toggleAudioPlayback,
                                     onAudioVolumeChange = viewModel::setAudioVolume,
                                     onToggleAutoPlayAudio = viewModel::setAutoPlayAudioWithFocus,
+                                    onToggleAdaptiveSoundscapes = viewModel::setAdaptiveSoundscapesEnabled,
                                     onSelectFocusIllustration = viewModel::selectFocusIllustration,
                                     onSelectFocusTheme = viewModel::selectFocusTheme,
                                     onUpdateTimerDurations = viewModel::updateTimerDurations,
@@ -1079,6 +1131,11 @@ private fun AuthenticatedStudyShell(
                                                 countdownsCount = countdowns.size,
                                                 pendingTasksCount = tasks.count { !it.completed },
                                                 focusProfilesCount = focusProfiles.size,
+                                                navigationLayout = navigationLayout,
+                                                onOpenNavigationEditor = openNavigationEditorDirectly,
+                                                onOpenPrimaryRoute = { route ->
+                                                    navTabByRoute[route]?.let { currentTab = it }
+                                                },
                                                 onOpenPage = { page ->
                                                     if (page != MoreSubPage.FOCUS_PROFILES) initialFocusProfileDetailId = ""
                                                     activeMorePage = page
@@ -1450,6 +1507,7 @@ private fun AuthenticatedStudyShell(
                             onUpdateHapticsEnabled = viewModel::updateHapticsEnabled,
                             onUpdateAutoLogStopwatch = viewModel::updateAutoLogStopwatch,
                             onUpdateAutoPlayAudioWithFocus = viewModel::setAutoPlayAudioWithFocus,
+                            onUpdateAdaptiveSoundscapes = viewModel::setAdaptiveSoundscapesEnabled,
                             audioState = audioState,
                             onSelectAudioTrack = handleSelectAudioTrack,
                             onToggleAudioPlayPause = viewModel::toggleAudioPlayback,

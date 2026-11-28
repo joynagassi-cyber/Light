@@ -28,17 +28,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -78,6 +82,7 @@ fun FocusAudioCard(
     onVolumeChange: (Float) -> Unit,
     onToggleAutoPlay: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit = {},
     accentColor: Color? = null,
     softContainerColor: Color? = null,
     activeBrush: Brush? = null
@@ -356,6 +361,116 @@ fun FocusAudioCard(
                 modifier = Modifier.testTag("audio_autoplay_switch")
             )
         }
+
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            modifier = Modifier.padding(vertical = 10.dp)
+        )
+
+        // Adaptive Soundscapes + Deep Work Binaural Beats section
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = if (audioState.adaptiveEnabled) softContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            border = BorderStroke(
+                0.8.dp,
+                if (audioState.adaptiveEnabled) accent.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("adaptive_soundscapes_panel")
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (audioState.adaptiveEnabled) accent else MaterialTheme.colorScheme.surface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoGraph,
+                                contentDescription = null,
+                                tint = if (audioState.adaptiveEnabled) Color.White else accent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Paysages sonores adaptatifs",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Volume guidé par l'intensité & binaural en Deep Work",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = audioState.adaptiveEnabled,
+                        onCheckedChange = onToggleAdaptiveSoundscapes,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = accent
+                        ),
+                        modifier = Modifier.testTag("audio_adaptive_soundscapes_switch")
+                    )
+                }
+
+                if (audioState.adaptiveEnabled) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("adaptive_soundscapes_telemetry"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = audioState.phaseLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                            Text(
+                                text = "Sortie ${(audioState.effectiveVolume * 100).roundToInt()}% · ${(audioState.adaptiveIntensity * 100).roundToInt()}% intensité",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { audioState.adaptiveIntensity.coerceIn(0f, 1f) },
+                            color = accent,
+                            trackColor = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -409,6 +524,8 @@ private fun FocusAudioTrack.icon(): ImageVector = when (id) {
     "lofi_synth" -> Icons.Rounded.GraphicEq
     "rain_ambient" -> Icons.Rounded.WaterDrop
     "warm_cafe" -> Icons.Rounded.LocalCafe
+    "binaural_deep_40hz" -> Icons.Rounded.Psychology
+    "binaural_beta_16hz" -> Icons.Rounded.AutoGraph
     "alpha_waves" -> Icons.Rounded.Spa
     else -> Icons.Rounded.Air
 }

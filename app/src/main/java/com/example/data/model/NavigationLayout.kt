@@ -20,6 +20,7 @@ data class NavigationLayout(
     val icons: Map<String, String> = emptyMap(),
 ) {
     val visible: List<String> get() = order.filterNot { it in hidden }.take(NavigationOptions.maxVisible)
+    val overflow: List<String> get() = order.filterNot { it in hidden }.drop(NavigationOptions.maxVisible)
 
     fun normalized(): NavigationLayout {
         val known = order.filter { it in NavigationOptions.features }.distinct()
@@ -43,6 +44,13 @@ data class NavigationLayout(
         val from = order.indexOf(route)
         val to = from + direction
         if (from < 0 || to !in order.indices || direction !in listOf(-1, 1)) return this
+        return copy(order = order.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    fun moveTo(route: String, targetIndex: Int): NavigationLayout {
+        val from = order.indexOf(route)
+        val to = targetIndex.coerceIn(order.indices)
+        if (from < 0 || from == to) return this
         return copy(order = order.toMutableList().apply { add(to, removeAt(from)) })
     }
 

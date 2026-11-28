@@ -123,6 +123,7 @@ fun FocusScreen(
     focusProfiles: List<FocusProfile> = emptyList(),
     onSelectFocusProfile: (FocusProfile?) -> Unit = {},
     onOpenFocusProfiles: () -> Unit = {},
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit = {},
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -516,8 +517,13 @@ fun FocusScreen(
                                             modifier = Modifier.size(15.dp)
                                         )
                                     }
+                                    val quickPillLabel = when {
+                                        audioState.isPlaying && audioState.adaptiveEnabled && audioState.binauralMixLevel > 0f ->
+                                            "${audioState.selectedTrack.title} · ${audioState.binauralHz.toInt()} Hz"
+                                        else -> audioState.selectedTrack.title
+                                    }
                                     Text(
-                                        text = audioState.selectedTrack.title,
+                                        text = quickPillLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (audioState.isPlaying) focusTheme.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -1054,6 +1060,7 @@ fun FocusScreen(
             onToggleAudioPlayPause = onToggleAudioPlayPause,
             onAudioVolumeChange = onAudioVolumeChange,
             onToggleAutoPlayAudio = onToggleAutoPlayAudio,
+            onToggleAdaptiveSoundscapes = onToggleAdaptiveSoundscapes,
             onUpdateTimerDurations = onUpdateTimerDurations,
             onUpdateAutoLogStopwatch = onUpdateAutoLogStopwatch,
             onOpenFullSettings = onOpenSettings,
@@ -1100,7 +1107,7 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, onExit: () -> Un
     Box(Modifier.fillMaxSize()) {
         // Fullscreen background using premium image + gradient overlay
         Image(
-            painter = painterResource(id = R.drawable.focus_bg_premium),
+            painter = painterResource(id = R.drawable.focus_bg_mountain_road),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Notifications
@@ -151,6 +152,7 @@ fun SettingsScreen(
     onUpdateHapticsEnabled: (Boolean) -> Unit,
     onUpdateAutoLogStopwatch: (Boolean) -> Unit,
     onUpdateAutoPlayAudioWithFocus: (Boolean) -> Unit,
+    onUpdateAdaptiveSoundscapes: (Boolean) -> Unit = {},
     audioState: FocusAudioUiState = FocusAudioUiState(),
     onSelectAudioTrack: (FocusAudioTrack) -> Unit = {},
     onToggleAudioPlayPause: () -> Unit = {},
@@ -448,6 +450,16 @@ fun SettingsScreen(
                     checked = appSettings.autoPlayAudioWithFocus,
                     onCheckedChange = onUpdateAutoPlayAudioWithFocus,
                     testTag = "settings_audio_autoplay_switch"
+                )
+
+                SettingsInsetDivider()
+
+                SettingsToggleRow(
+                    icon = Icons.Outlined.GraphicEq,
+                    title = "Paysages sonores adaptatifs",
+                    checked = appSettings.adaptiveSoundscapesEnabled,
+                    onCheckedChange = onUpdateAdaptiveSoundscapes,
+                    testTag = "settings_adaptive_soundscapes_switch"
                 )
 
                 SettingsInsetDivider()

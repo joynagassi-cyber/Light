@@ -525,7 +525,8 @@ fun FocusCustomizationSheet(
     onUpdateTimerDurations: (Int, Int, Int) -> Unit,
     onUpdateAutoLogStopwatch: (Boolean) -> Unit,
     onOpenFullSettings: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusTheme = focusThemeFor(appSettings.focusThemeId)
@@ -632,6 +633,7 @@ fun FocusCustomizationSheet(
                         onTogglePlayPause = onToggleAudioPlayPause,
                         onVolumeChange = onAudioVolumeChange,
                         onToggleAutoPlay = onToggleAutoPlayAudio,
+                        onToggleAdaptiveSoundscapes = onToggleAdaptiveSoundscapes,
                         accentColor = focusTheme.accentColor,
                         softContainerColor = focusTheme.containerColor,
                         activeBrush = Brush.linearGradient(focusTheme.gradientColors)

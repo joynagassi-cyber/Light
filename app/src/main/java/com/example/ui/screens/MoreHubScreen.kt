@@ -8,32 +8,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SelfImprovement
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.model.NavigationLayout
 import com.example.ui.components.AppleCard
 import com.example.ui.theme.AppleAmber
 import com.example.ui.theme.AppleEmerald
@@ -81,6 +80,14 @@ private data class IndexedPageRow(
     val badge: String? = null
 )
 
+private data class HiddenPrimaryPageRow(
+    val route: String,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val color: Color
+)
+
 @Composable
 fun MoreHubScreen(
     habitsCount: Int,
@@ -89,7 +96,10 @@ fun MoreHubScreen(
     onOpenPage: (MoreSubPage) -> Unit,
     onOpenGradientPicker: () -> Unit,
     modifier: Modifier = Modifier,
-    focusProfilesCount: Int = 0
+    focusProfilesCount: Int = 0,
+    navigationLayout: NavigationLayout = NavigationLayout(),
+    onOpenNavigationEditor: (() -> Unit)? = null,
+    onOpenPrimaryRoute: ((String) -> Unit)? = null
 ) {
     val gradient = LocalLightGradient.current
 
@@ -102,7 +112,7 @@ fun MoreHubScreen(
         ),
         IndexedPageRow(
             page = MoreSubPage.LIBRARY,
-            icon = Icons.Rounded.AutoAwesome,
+            icon = Icons.Rounded.Description,
             color = AppleSky,
             badge = null
         ),
@@ -153,8 +163,13 @@ fun MoreHubScreen(
             color = AppleIndigo,
             badge = if (pendingTasksCount > 0) "$pendingTasksCount" else null
         ),
-
     )
+
+    val hiddenPrimaryPages = listOf(
+        HiddenPrimaryPageRow("planner", "Calendrier", "Agenda, séances et planification IA", Icons.Rounded.CalendarMonth, AppleSky),
+        HiddenPrimaryPageRow("focus", "Focus", "Minuteur Pomodoro, chronomètre et ambiance", Icons.Rounded.Timer, gradient.accentColor),
+        HiddenPrimaryPageRow("matrix", "Matrice", "Priorisation Eisenhower en 4 quadrants", Icons.Rounded.GridView, AppleEmerald)
+    ).filter { it.route in navigationLayout.hidden }
 
     LazyColumn(
         modifier = modifier
@@ -176,7 +191,7 @@ fun MoreHubScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Vos outils de planification et de suivi réunis au même endroit.",
+                        text = "Toutes vos pages réunies au même endroit.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -204,6 +219,132 @@ fun MoreHubScreen(
             }
         }
 
+        if (onOpenNavigationEditor != null) {
+            item {
+                AppleCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenNavigationEditor() }
+                        .testTag("more_open_nav_editor"),
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(gradient.softContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = null,
+                                tint = gradient.accentColor,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Organiser les barres de navigation",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Glisser-déposer & activer : ${navigationLayout.visible.size} en bas · ${navigationLayout.overflow.size} dans ⋯",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Configurer la barre de navigation",
+                            tint = gradient.accentColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (hiddenPrimaryPages.isNotEmpty() && onOpenPrimaryRoute != null) {
+            item {
+                AppleCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 24.dp,
+                    contentPadding = PaddingValues(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "PAGES PRINCIPALES MASQUÉES",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+
+                    hiddenPrimaryPages.forEachIndexed { idx, row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenPrimaryRoute(row.route) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .testTag("more_hidden_primary_${row.route}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(row.color.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = row.icon,
+                                    contentDescription = null,
+                                    tint = row.color,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = row.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = row.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Ouvrir ${row.title}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        if (idx < hiddenPrimaryPages.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Indexed Pages Directory (iOS Inset Grouped Card)
         item {
             AppleCard(
@@ -220,6 +361,12 @@ fun MoreHubScreen(
                 )
 
                 indexedPages.forEachIndexed { idx, row ->
+                    val statusHint = when (row.page.key) {
+                        in navigationLayout.visible -> "Barre bas"
+                        in navigationLayout.hidden -> "Masquée"
+                        in navigationLayout.overflow -> "Barre ⋯"
+                        else -> null
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -259,13 +406,14 @@ fun MoreHubScreen(
                             )
                         }
 
-                        if (row.badge != null) {
+                        if (row.badge != null || statusHint == "Barre bas") {
+                            val badgeLabel = row.badge ?: statusHint ?: ""
                             Surface(
                                 shape = CircleShape,
                                 color = row.color.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = row.badge,
+                                    text = badgeLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = row.color,
@@ -290,7 +438,5 @@ fun MoreHubScreen(
                 }
             }
         }
-
-
     }
 }

@@ -539,6 +539,19 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     return finalAnswer to KoogTurnUsage(inputTokens.takeIf { sawUsage }, outputTokens.takeIf { sawUsage })
 }
 
+private val A2UI_FENCE = Regex("```a2ui[\\s\\S]*?(```|$)", RegexOption.IGNORE_CASE)
+
+/**
+ * Retire les blocs a2ui clôturés ou non de [text] avant de semer l'historique Koog.
+ * Sans cela, l'agent reverrait ses propres surfaces en bruit à chaque tour.
+ */
+internal fun stripA2uiFences(text: String): String =
+    text.replace(A2UI_FENCE, "\n")
+        .replace(Regex("[ \t]+"), " ")
+        .replace(Regex(" *\n *"), "\n")
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
+
 /** Keeps only plain-text user/assistant messages from provider history. */
 private fun compactPlainTextMessages(messages: List<JsonObject>): List<JsonObject> =
     messages.mapNotNull { message ->
@@ -546,6 +559,7 @@ private fun compactPlainTextMessages(messages: List<JsonObject>): List<JsonObjec
         val role = (message["role"] as? JsonPrimitive)?.contentOrNull
         if (role != "user" && role != "assistant") return@mapNotNull null
         val content = (message["content"] as? JsonPrimitive)?.contentOrNull
+            ?.let { stripA2uiFences(it) }
             ?.takeIf { it.isNotBlank() }
             ?.take(MAX_MESSAGE_CHARS)
             ?: return@mapNotNull null

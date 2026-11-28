@@ -49,6 +49,7 @@ import com.example.data.repository.belongsTo
 import com.example.data.repository.AgentModelCatalogRepository
 import com.example.data.repository.AiPlannerRepository
 import com.example.data.repository.ImageGenerationRepository
+import com.example.a2ui.LightA2uiRuntime
 import com.example.data.repository.AcademicSearchRepository
 import com.example.data.repository.ComposioClient
 import com.example.data.repository.SearchRepository
@@ -373,7 +374,7 @@ class StudyViewModel(
                         }
                         _activeAgentThreadId.value = first.id
                         _agentMessages.value = restoredMsgs
-                        aiAgentRepository.restoreConversation(restoredMsgs)
+                        restoreAgentConversation(restoredMsgs)
                     }
                 }
             }
@@ -496,7 +497,7 @@ class StudyViewModel(
                     profession = profession,
                     customProfession = customProfession
                 )
-                aiAgentRepository.resetConversation()
+                resetAgentConversation()
                 _bannerMessage.value = when {
                     isLocalMode -> "Profil adapté et sauvegardé sur l'appareil."
                     isOnline.value -> "Profil adapté et synchronisé dans le cloud."
@@ -608,7 +609,7 @@ class StudyViewModel(
                     )
                 }
 
-                aiAgentRepository.resetConversation()
+                resetAgentConversation()
                 val roleLabel = profession.labelFor(gender, customProfession)
                 val ready = if (gender == UserGender.FEMININE) "prête" else "prêt"
                 _agentMessages.value = listOf(
@@ -1481,6 +1482,17 @@ class StudyViewModel(
             actions = progress.tools, elapsedMillis = (SystemClock.elapsedRealtime() - progress.startedAtMillis).coerceAtLeast(0))
     }
 
+    /** Réinitialise l'agent ET le registre de surfaces A2UI (nouvelle discussion / restauration). */
+    private fun resetAgentConversation() {
+        aiAgentRepository.resetConversation()
+        LightA2uiRuntime.resetAll()
+    }
+
+    private fun restoreAgentConversation(messages: List<AgentChatMessage>) {
+        aiAgentRepository.restoreConversation(messages)
+        LightA2uiRuntime.resetAll()
+    }
+
     /** Public stop for the current agent turn (used by the conversation UI's stop button). */
     fun stopAgentTurn() = interruptAgentTurn()
 
@@ -1967,7 +1979,7 @@ class StudyViewModel(
 
     fun updateAgentCapabilities(capabilities: Set<String>) {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         viewModelScope.launch {
             themePreferencesStore.updateAgentCapabilities(capabilities)
         }
@@ -1984,7 +1996,7 @@ class StudyViewModel(
         clearApiKey: Boolean = false
     ) {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         viewModelScope.launch {
             themePreferencesStore.updateAgentPreferences(provider, baseUrl, model, reflection, capabilities, skills)
             if (clearApiKey) {
@@ -1993,7 +2005,7 @@ class StudyViewModel(
                 themePreferencesStore.saveAgentApiKey(provider, newApiKey)
             }
             _agentApiKeyConfigured.value = themePreferencesStore.hasAgentApiKey(provider)
-            aiAgentRepository.resetConversation()
+            resetAgentConversation()
         }
     }
 
@@ -2088,7 +2100,7 @@ class StudyViewModel(
 
     fun startNewAgentThread() {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         val currentThread = _agentThreads.value.firstOrNull { it.id == _activeAgentThreadId.value }
         if (currentThread != null && _agentMessages.value.none { it.isUser }) {
             val resetMsgs = listOf(welcomeAgentMessage())
@@ -2109,7 +2121,7 @@ class StudyViewModel(
         val restoredMsgs = target.messages.ifEmpty { listOf(welcomeAgentMessage()) }
         _activeAgentThreadId.value = target.id
         _agentMessages.value = restoredMsgs
-        aiAgentRepository.restoreConversation(restoredMsgs)
+        restoreAgentConversation(restoredMsgs)
     }
 
     fun deleteAgentThread(threadId: String) {
@@ -2123,7 +2135,7 @@ class StudyViewModel(
             _agentThreads.value = listOf(fresh)
             _activeAgentThreadId.value = fresh.id
             _agentMessages.value = fresh.messages
-            aiAgentRepository.resetConversation()
+            resetAgentConversation()
         } else {
             _agentThreads.value = remaining
             if (wasActive) {
@@ -2131,7 +2143,7 @@ class StudyViewModel(
                 val restoredMsgs = next.messages.ifEmpty { listOf(welcomeAgentMessage()) }
                 _activeAgentThreadId.value = next.id
                 _agentMessages.value = restoredMsgs
-                aiAgentRepository.restoreConversation(restoredMsgs)
+                restoreAgentConversation(restoredMsgs)
             }
         }
         persistThreads()
@@ -2139,7 +2151,7 @@ class StudyViewModel(
 
     fun clearAgentConversation() {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         val resetMsgs = listOf(welcomeAgentMessage())
         val activeId = _activeAgentThreadId.value
         val updated = _agentThreads.value.map { thread ->

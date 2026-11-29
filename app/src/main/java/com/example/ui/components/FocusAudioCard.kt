@@ -99,7 +99,7 @@ fun FocusAudioCard(
     AppleCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 24.dp,
-        contentPadding = PaddingValues(18.dp)
+        contentPadding = PaddingValues(20.dp)
     ) {
         // Header Row: Icon/Equalizer + Title + Play/Pause Control
         Row(
@@ -118,13 +118,13 @@ fun FocusAudioCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (audioState.isPlaying) {
-                    AnimatedAudioEqualizer(tint = Color.White)
+                    AnimatedAudioEqualizer(tint = MaterialTheme.colorScheme.onPrimary)
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.Headphones,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -161,7 +161,7 @@ fun FocusAudioCard(
                     Icon(
                         imageVector = if (audioState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (audioState.isPlaying) "Mettre l'audio en pause" else "Lire la piste audio",
-                        tint = if (audioState.isPlaying) Color.White else accent,
+                        tint = if (audioState.isPlaying) MaterialTheme.colorScheme.onPrimary else accent,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -198,14 +198,14 @@ fun FocusAudioCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Track Cards Horizontal Strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             filteredTracks.forEach { track ->
                 val isSelected = audioState.selectedTrack.id == track.id
@@ -229,7 +229,7 @@ fun FocusAudioCard(
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -242,20 +242,20 @@ fun FocusAudioCard(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(
                                         if (isSelected) accent
-                                        else Color.White
+                                        else MaterialTheme.colorScheme.onPrimary
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = track.icon(),
                                     contentDescription = null,
-                                    tint = if (isSelected) Color.White else accent,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else accent,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Surface(
                                 shape = CircleShape,
-                                color = if (isSelected) Color.White else softContainer
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else softContainer
                             ) {
                                 Text(
                                     text = track.category.label,
@@ -323,7 +323,7 @@ fun FocusAudioCard(
                 text = "${(audioState.volume * 100).roundToInt()}%",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(34.dp)
+                modifier = Modifier.width(36.dp)
             )
         }
 
@@ -333,7 +333,7 @@ fun FocusAudioCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
                     text = "Lancer automatiquement avec Focus",
                     style = MaterialTheme.typography.bodySmall,
@@ -350,7 +350,7 @@ fun FocusAudioCard(
                 checked = audioState.autoPlayWithTimer,
                 onCheckedChange = onToggleAutoPlay,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = accent
                 ),
                 modifier = Modifier.testTag("audio_autoplay_switch")
@@ -388,14 +388,14 @@ fun AnimatedAudioEqualizer(
     )
 
     Row(
-        modifier = modifier.height(18.dp),
+        modifier = modifier.height(20.dp),
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         listOf(bar1, bar2, bar3).forEach { fraction ->
             Box(
                 modifier = Modifier
-                    .width(3.dp)
+                    .width(4.dp)
                     .height((18f * fraction).dp)
                     .clip(CircleShape)
                     .background(tint)

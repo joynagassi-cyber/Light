@@ -155,7 +155,7 @@ fun HabitsScreen(
             .fillMaxSize()
             .testTag("habits_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Row(
@@ -200,8 +200,8 @@ fun HabitsScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Créer une habitude",
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -220,24 +220,24 @@ fun HabitsScreen(
                         Text(
                             text = "Check-in du jour",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Text(
                             text = "$completedToday / ${habits.size} complétées",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Surface(
                         onClick = { showGallerySheet = true },
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.22f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
                     ) {
                         Text(
                             text = "+ Explorer",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -393,7 +393,7 @@ private fun HabitTrackerCard(
     AppleCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 22.dp,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -402,7 +402,7 @@ private fun HabitTrackerCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(badgeColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center
@@ -418,7 +418,7 @@ private fun HabitTrackerCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = habit.title,
@@ -433,9 +433,9 @@ private fun HabitTrackerCard(
                         color = AppleAmber.copy(alpha = 0.14f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.LocalFireDepartment,
@@ -465,7 +465,7 @@ private fun HabitTrackerCard(
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         last7Days.forEach { d ->
                             val checked = habit.completedDates.contains(d.toString())
@@ -473,7 +473,7 @@ private fun HabitTrackerCard(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
                                     modifier = Modifier
-                                        .size(18.dp)
+                                        .size(20.dp)
                                         .clip(CircleShape)
                                         .background(
                                             if (checked) badgeColor else badgeColor.copy(alpha = 0.12f)
@@ -484,8 +484,8 @@ private fun HabitTrackerCard(
                                         Icon(
                                             imageVector = Icons.Rounded.Check,
                                             contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(11.dp)
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(12.dp)
                                         )
                                     }
                                 }
@@ -502,7 +502,7 @@ private fun HabitTrackerCard(
                         "${monthCompletionDates.size}/${selectedMonth.lengthOfMonth()} jours",
                         style = MaterialTheme.typography.labelSmall,
                         color = badgeColor,
-                        modifier = Modifier.padding(top = 3.dp)
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -529,14 +529,14 @@ private fun HabitTrackerCard(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Supprimer l'habitude",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
         if (historyMode == HabitHistoryMode.MONTH) {
             Spacer(Modifier.height(12.dp))
-            val completedDayTextColor = if (badgeColor.luminance() > 0.45f) Color.Black else Color.White
+            val completedDayTextColor = if (badgeColor.luminance() > 0.45f) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
             Column(
                 modifier = Modifier.fillMaxWidth().testTag("habit_month_grid_${habit.id}"),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -545,7 +545,7 @@ private fun HabitTrackerCard(
                     Row(Modifier.fillMaxWidth()) {
                         week.forEach { date ->
                             if (date == null) {
-                                Spacer(Modifier.weight(1f).height(34.dp))
+                                Spacer(Modifier.weight(1f).height(36.dp))
                             } else {
                                 val isComplete = date in monthCompletionDates
                                 val isToday = date == today
@@ -561,7 +561,7 @@ private fun HabitTrackerCard(
                                     }
                                 }
                                 Box(
-                                    modifier = Modifier.weight(1f).padding(2.dp).height(34.dp)
+                                    modifier = Modifier.weight(1f).padding(2.dp).height(36.dp)
                                         .clip(RoundedCornerShape(9.dp))
                                         .background(when {
                                             isComplete -> badgeColor
@@ -620,7 +620,7 @@ private fun HabitGallerySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 26.dp)
+                .padding(bottom = 28.dp)
         ) {
             Text(
                 text = "Galerie d'habitudes",
@@ -661,7 +661,7 @@ private fun HabitGallerySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(320.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filteredPresets, key = { it.title }) { preset ->
                     val badgeColor = habitBadgeColor(preset.colorIndex)
@@ -679,7 +679,7 @@ private fun HabitGallerySheet(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape)
                                     .background(badgeColor.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
@@ -688,7 +688,7 @@ private fun HabitGallerySheet(
                                     iconKey = preset.iconKey,
                                     contentDescription = null,
                                     tint = badgeColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
@@ -720,18 +720,18 @@ private fun HabitGallerySheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = onOpenCustomDialog,
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = gradient.accentColor,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(52.dp)
                     .testTag("create_custom_habit_button")
             ) {
                 Text("Créer une nouvelle habitude", fontWeight = FontWeight.SemiBold)
@@ -760,7 +760,7 @@ private fun CreateHabitDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
                     value = title,
@@ -782,7 +782,7 @@ private fun CreateHabitDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HabitCategory.entries.forEach { cat ->
                         FilterChip(
@@ -795,19 +795,19 @@ private fun CreateHabitDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = habitBadgeColor(colorIndex).copy(alpha = 0.14f),
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             CatalogIcon(
                                 iconKey = iconKey,
                                 contentDescription = null,
                                 tint = habitBadgeColor(colorIndex),
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }

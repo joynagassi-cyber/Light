@@ -140,8 +140,8 @@ fun EisenhowerScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Nouvelle tâche",
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -212,7 +212,7 @@ fun EisenhowerScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 QuadrantCard(
                     meta = MatrixQuadrants[0],
@@ -239,7 +239,7 @@ fun EisenhowerScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 QuadrantCard(
                     meta = MatrixQuadrants[2],
@@ -282,11 +282,11 @@ private fun QuadrantCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
                     .background(meta.color),
                 contentAlignment = Alignment.Center
@@ -295,7 +295,7 @@ private fun QuadrantCard(
                     text = meta.roman,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
             Text(
@@ -320,7 +320,7 @@ private fun QuadrantCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         HorizontalDivider(color = meta.color.copy(alpha = 0.16f))
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -328,11 +328,11 @@ private fun QuadrantCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(112.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(meta.color.copy(alpha = 0.05f))
                     .clickable(onClick = onQuickAdd)
-                    .padding(10.dp),
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -351,7 +351,7 @@ private fun QuadrantCard(
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tasks.take(6).forEach { task ->
                     MatrixTaskItem(
                         task = task,
@@ -394,16 +394,16 @@ private fun MatrixTaskItem(
                 .clip(RoundedCornerShape(12.dp))
                 .background(accentColor.copy(alpha = 0.06f))
                 .clickable { itemMenuOpen = true }
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
                 imageVector = if (task.completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                 contentDescription = "Valider ${task.title}",
                 tint = if (task.completed) accentColor else accentColor.copy(alpha = 0.78f),
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onToggle)
                     .padding(1.dp)

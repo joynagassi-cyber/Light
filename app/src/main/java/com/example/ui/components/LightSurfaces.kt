@@ -46,7 +46,7 @@ internal fun LightPanel(
         val highlight = if (dark) LightSurfaceTokens.glassHighlightDark else LightSurfaceTokens.glassHighlightLight
         Modifier.border(
             LightSurfaceTokens.glassRimWidth,
-            Brush.linearGradient(listOf(Color.White.copy(alpha = highlight), Color.Transparent)),
+            Brush.linearGradient(listOf(MaterialTheme.colorScheme.onPrimary.copy(alpha = highlight), Color.Transparent)),
             shape,
         ).hazeChild(backdrop, HazeStyle(
             backgroundColor = scheme.background,

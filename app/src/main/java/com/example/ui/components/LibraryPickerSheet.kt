@@ -57,7 +57,7 @@ fun LibraryPickerSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Choisir dans la bibliothèque", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
@@ -66,7 +66,7 @@ fun LibraryPickerSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = selectedFolder == null,
                     onClick = { selectedFolder = null },
@@ -93,7 +93,7 @@ fun LibraryPickerSheet(
                         "Aucun document dans cette vue. Ajoute-en depuis Bibliothèque.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             } else {
@@ -115,9 +115,9 @@ fun LibraryPickerSheet(
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
@@ -155,7 +155,7 @@ fun SaveToLibrarySheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Enregistrer dans la bibliothèque", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             androidx.compose.material3.OutlinedTextField(
@@ -165,14 +165,14 @@ fun SaveToLibrarySheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("save_lib_title")
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("markdown" to "Markdown", "html" to "HTML", "text" to "Texte").forEach { (k, l) ->
                     FilterChip(selected = mime == k, onClick = { mime = k }, label = { Text(l) })
                 }
             }
             if (folders.isNotEmpty()) {
                 Text("Dossier", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = folderId == "", onClick = { folderId = "" }, label = { Text("Sans dossier") })
                     folders.take(5).forEach { f ->
                         FilterChip(selected = folderId == f.id, onClick = { folderId = f.id }, label = { Text(f.name) })

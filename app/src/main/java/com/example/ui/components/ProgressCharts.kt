@@ -81,7 +81,7 @@ fun StudyTrendLineChart(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = gradient.accentColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
             Text(
@@ -91,7 +91,7 @@ fun StudyTrendLineChart(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         val animatedPoints = minutesPerDay.take(count).mapIndexed { index, mins ->
             val ratio by animateFloatAsState(
@@ -108,7 +108,7 @@ fun StudyTrendLineChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(154.dp)
+                .height(156.dp)
                 .testTag("progress_trend_chart")
                 .pointerInput(count) {
                     detectTapGestures { offset ->
@@ -205,7 +205,7 @@ fun StudyTrendLineChart(
                     )
                 }
                 drawCircle(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     radius = if (isSelected) 5.5.dp.toPx() else 3.5.dp.toPx(),
                     center = pt
                 )
@@ -217,7 +217,7 @@ fun StudyTrendLineChart(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -256,14 +256,14 @@ fun CategoryDistributionDonutChart(
             .fillMaxWidth()
             .testTag("progress_category_donut"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(18.dp)
+        horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         val emptyRingColor = MaterialTheme.colorScheme.outlineVariant
         Box(
-            modifier = Modifier.size(134.dp),
+            modifier = Modifier.size(136.dp),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.size(134.dp)) {
+            Canvas(modifier = Modifier.size(136.dp)) {
                 val strokePx = 18.dp.toPx()
                 val arcSize = Size(size.width - strokePx, size.height - strokePx)
                 val topLeft = Offset(strokePx / 2f, strokePx / 2f)
@@ -325,12 +325,12 @@ fun CategoryDistributionDonutChart(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(9.dp)
+                                .size(8.dp)
                                 .clip(CircleShape)
                                 .background(catColor)
                         )
@@ -342,7 +342,7 @@ fun CategoryDistributionDonutChart(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (count > 0) "$done/$count" else "0",
                         style = MaterialTheme.typography.labelSmall,

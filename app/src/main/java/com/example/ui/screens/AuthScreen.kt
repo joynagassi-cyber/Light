@@ -102,7 +102,7 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             AppleCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -113,19 +113,19 @@ fun AuthScreen(
                     title = "Planification intelligente IA",
                     subtitle = "Découpe vos partiels et projets L3 en sessions réalistes"
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 FeatureHighlightRow(
                     icon = Icons.Rounded.Timer,
                     title = "Mode Focus & Deep Code",
                     subtitle = "Chrono Pomodoro avec suivi par matière et série d'étude"
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 FeatureHighlightRow(
                     icon = Icons.Rounded.Palette,
                     title = "8 dégradés fluides sur mesure",
                     subtitle = "Personnalisation instantanée style iOS et transitions soyeuses"
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 FeatureHighlightRow(
                     icon = Icons.Rounded.CloudSync,
                     title = "Synchronisation Cloud fluide",
@@ -133,7 +133,7 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -182,7 +182,7 @@ fun AuthScreen(
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = gradient.accentColor,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -191,8 +191,8 @@ fun AuthScreen(
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = Color.White,
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.5.dp
                         )
                     } else {
@@ -204,7 +204,7 @@ fun AuthScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
                     text = stringResource(R.string.sign_in_subtitle),
@@ -227,7 +227,7 @@ private fun FeatureHighlightRow(
     val gradient = LocalLightGradient.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(
             modifier = Modifier

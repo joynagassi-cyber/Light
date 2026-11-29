@@ -554,7 +554,7 @@ private fun AuthenticatedStudyShell(
                 onSkip = { showOnboardingOverlay = false }
             )
         } else if (showImmersiveFocus) {
-            ImmersiveFocusSession(focusState, onExit = { immersiveDismissed = true })
+            ImmersiveFocusSession(focusState, focusThemeId = appSettings.focusThemeId, onExit = { immersiveDismissed = true })
         } else {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 700.dp

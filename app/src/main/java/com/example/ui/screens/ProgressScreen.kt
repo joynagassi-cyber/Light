@@ -198,7 +198,7 @@ fun ProgressScreen(
             .fillMaxSize()
             .testTag("progress_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
             Row(
@@ -246,7 +246,7 @@ fun ProgressScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     GradientProgressRing(
                         progress = taskRatio,
@@ -282,7 +282,7 @@ fun ProgressScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Column {
                                 Text(
                                     text = "$completedTasks/${tasks.size}",
@@ -333,7 +333,7 @@ fun ProgressScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier
@@ -362,7 +362,7 @@ fun ProgressScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 when (chartMode) {
                     ProgressChartMode.TREND_14D -> StudyTrendLineChart(
@@ -399,7 +399,7 @@ fun ProgressScreen(
                     .fillMaxWidth()
                     .testTag("progress_habit_heatmap_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Heatmap d'assiduité & habitudes (12 sem.)",
@@ -427,7 +427,7 @@ fun ProgressScreen(
                     .fillMaxWidth()
                     .testTag("progress_velocity_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Vélocité d'exécution (7 jours)",
@@ -452,7 +452,7 @@ fun ProgressScreen(
                     .fillMaxWidth()
                     .testTag("progress_mastery_radar_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Radar d'équilibre académique",
@@ -472,7 +472,7 @@ fun ProgressScreen(
                     .fillMaxWidth()
                     .testTag("progress_course_matrix_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Matrice Avancement × ${adapt.metricScoreLabel}",
@@ -546,7 +546,7 @@ fun ProgressScreen(
                                 text = String.format(Locale.FRANCE, "%.1f", course.grade),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = gradient.accentColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                         IconButton(
@@ -562,12 +562,12 @@ fun ProgressScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 LinearProgressIndicator(
                     progress = { ratio },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(7.dp)
+                        .height(8.dp)
                         .clip(CircleShape),
                     color = gradient.accentColor,
                     trackColor = gradient.softContainer,
@@ -596,20 +596,20 @@ fun ProgressScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.28f))
-                            .padding(18.dp),
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f))
+                            .padding(20.dp),
                         contentAlignment = Alignment.BottomStart
                     ) {
                         Column {
                             Text(
                                 text = "Trophées & Succès",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                             Text(
                                 text = "${badges.count { it.unlocked }} / ${badges.size} accomplissements débloqués",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.9f)
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
                             )
                         }
                     }
@@ -617,7 +617,7 @@ fun ProgressScreen(
 
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     badges.forEach { badge ->
                         Row(

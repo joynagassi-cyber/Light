@@ -68,7 +68,7 @@ fun AgentSettingsDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Fournisseur IA", style = MaterialTheme.typography.titleSmall)
                 (AgentProvider.entries.filter { it != AgentProvider.CUSTOM } + AgentProvider.CUSTOM).forEach { option ->
@@ -121,7 +121,7 @@ fun AgentSettingsDialog(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { onLoadModels(provider, baseUrl, apiKey.takeIf { it.isNotBlank() }) }, enabled = !modelsLoading) {
-                            if (modelsLoading) CircularProgressIndicator(modifier = Modifier.height(18.dp), strokeWidth = 2.dp)
+                            if (modelsLoading) CircularProgressIndicator(modifier = Modifier.height(20.dp), strokeWidth = 2.dp)
                             else Text("Charger les modèles")
                         }
                         if (modelsError != null) Text(modelsError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -143,7 +143,7 @@ fun AgentSettingsDialog(
 
                 Text("Niveau de réflexion", style = MaterialTheme.typography.titleSmall)
                 AgentReflection.entries.chunked(2).forEach { levels ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         levels.forEach { level ->
                             FilterChip(selected = reflection == level.key, onClick = { reflection = level.key }, label = { Text(level.label) })
                         }

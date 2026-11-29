@@ -246,8 +246,8 @@ fun WeeklyStudyBarChart(
                 )
                 Box(
                     modifier = Modifier
-                        .height(110.dp)
-                        .width(22.dp),
+                        .height(112.dp)
+                        .width(24.dp),
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     Box(
@@ -302,7 +302,7 @@ fun GradientPickerSheet(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -314,8 +314,8 @@ fun GradientPickerSheet(
                     Icon(
                         imageVector = Icons.Rounded.Palette,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 Column {
@@ -332,7 +332,7 @@ fun GradientPickerSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
@@ -340,7 +340,7 @@ fun GradientPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(410.dp)
+                    .height(412.dp)
             ) {
                 items(LightGradients.all, key = { it.id }) { preset ->
                     GradientSwatchCard(
@@ -383,11 +383,11 @@ fun GradientSwatchCard(
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor),
         shadowElevation = if (isSelected) 4.dp else 1.dp
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp)
+                    .height(60.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(preset.linearBrush()),
                 contentAlignment = Alignment.TopEnd
@@ -398,7 +398,7 @@ fun GradientSwatchCard(
                             .padding(8.dp)
                             .size(24.dp)
                             .clip(CircleShape)
-                            .background(Color.White),
+                            .background(MaterialTheme.colorScheme.onPrimary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -474,7 +474,7 @@ fun TaskCategoryPill(
             } else {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
                         .background(color)
                 )

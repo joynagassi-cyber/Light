@@ -47,7 +47,7 @@ fun AgentUsageHistoryDialog(records: List<AgentUsageRecord>, onClear: () -> Unit
                             Text("$tokens", style = MaterialTheme.typography.bodySmall)
                         }
                         Canvas(Modifier.fillMaxWidth().height(8.dp).padding(top = 2.dp)) {
-                            drawRect(Color.LightGray.copy(alpha = 0.35f))
+                            drawRect(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                             drawRect(barColor, size = size.copy(width = size.width * tokens.toFloat() / maximum.toFloat()))
                         }
                         val groupCost = items.mapNotNull { it.estimatedCostUsd }.takeIf { it.size == items.size }?.sum()

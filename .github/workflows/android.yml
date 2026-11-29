@@ -39,6 +39,22 @@ jobs:
           fi
           # Keep compiler diagnostics and failing test names visible even when the CI log archive is unavailable.
           awk '/^e: .*\.kt:/ || /FAILED/ || /^> Could not / { printf "::error::%s\n", substr($0, 1, 600); if (++n >= 40) exit }' "$RUNNER_TEMP/light-gradle.log"
+          # Temporary diagnostic: surface failure messages so they are visible even when CI artifacts are unreachable.
+          if ls app/build/test-results/testDebugUnitTest/*.xml > /dev/null 2>&1; then
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = 0
+          for path in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              for tc in ET.parse(path).iter('testcase'):
+                  fail = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                  if fail is not None:
+                      msg = (fail.get('message') or (fail.text or '')).strip().splitlines()[:2]
+                      print(f"::error::{tc.get('classname')} > {tc.get('name')} :: {' | '.join(msg)[:600]}")
+                      n += 1
+                      if n >= 25:
+                          raise SystemExit(0)
+          PY
+          fi
           exit 1
       - name: Upload test reports
         if: ${{ !cancelled() }}

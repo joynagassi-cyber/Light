@@ -493,7 +493,7 @@ fun FocusActivityHeatmapChart(
         modifier = modifier
             .fillMaxWidth()
             .testTag("focus_analytics_heatmap"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Callout pill for tapped heatmap day
         selectedCell?.let { cell ->
@@ -552,7 +552,7 @@ fun FocusActivityHeatmapChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 22.dp),
+                .padding(start = 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             monthLabels.forEach { label ->
@@ -569,7 +569,7 @@ fun FocusActivityHeatmapChart(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -665,7 +665,7 @@ fun FocusActivityHeatmapChart(
                 levelColors.forEach { color ->
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(12.dp)
                             .clip(RoundedCornerShape(3.dp))
                             .background(color)
                     )
@@ -755,7 +755,7 @@ fun StackedModeBarChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
+                .height(152.dp)
                 .pointerInput(days.size) {
                     detectTapGestures { offset ->
                         if (size.width > 0 && days.isNotEmpty()) {
@@ -852,7 +852,7 @@ fun StackedModeBarChart(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ChartLegendDot("Pomodoro", pomoColor)
             ChartLegendDot("Deep Code", deepColor)
@@ -912,7 +912,7 @@ fun WeekdayRadarAndBarsChart(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
             ) {
-                Row(modifier = Modifier.padding(3.dp)) {
+                Row(modifier = Modifier.padding(4.dp)) {
                     listOf(true to "Radar", false to "Barres").forEach { (isRadar, label) ->
                         val active = viewAsRadar == isRadar
                         Surface(
@@ -925,8 +925,8 @@ fun WeekdayRadarAndBarsChart(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -941,7 +941,7 @@ fun WeekdayRadarAndBarsChart(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp),
+                    .height(212.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(
@@ -1032,7 +1032,7 @@ fun WeekdayRadarAndBarsChart(
                         if (isSel) {
                             drawCircle(color = accent.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = pt)
                         }
-                        drawCircle(color = Color.White, radius = if (isSel) 5.dp.toPx() else 3.5.dp.toPx(), center = pt)
+                        drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = if (isSel) 5.dp.toPx() else 3.5.dp.toPx(), center = pt)
                         drawCircle(color = accent, radius = if (isSel) 3.4.dp.toPx() else 2.2.dp.toPx(), center = pt)
                     }
                 }
@@ -1054,7 +1054,7 @@ fun WeekdayRadarAndBarsChart(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Medium,
                             color = if (isPeak) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(34.dp)
+                            modifier = Modifier.width(36.dp)
                         )
                         LinearProgressIndicator(
                             progress = { if (p.totalMinutes > 0) ratio.coerceAtLeast(0.05f) else 0f },
@@ -1096,9 +1096,9 @@ fun WeekdayRadarAndBarsChart(
                         text = pt.shortLabel,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                        color = if (sel) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 6.dp)
+                        modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
             }
@@ -1175,7 +1175,7 @@ fun SessionDepthDonutChart(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
             ) {
-                Row(modifier = Modifier.padding(3.dp)) {
+                Row(modifier = Modifier.padding(4.dp)) {
                     listOf(false to "Profondeur", true to "Profils").forEach { (isProf, label) ->
                         val sel = modeProfiles == isProf
                         Surface(
@@ -1188,8 +1188,8 @@ fun SessionDepthDonutChart(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (sel) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -1204,10 +1204,10 @@ fun SessionDepthDonutChart(
         ) {
             val emptyRingColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isOled) 0.5f else 0.75f)
             Box(
-                modifier = Modifier.size(134.dp),
+                modifier = Modifier.size(136.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(134.dp)) {
+                Canvas(modifier = Modifier.size(136.dp)) {
                     val strokePx = 18.dp.toPx()
                     val arcSize = Size(size.width - strokePx, size.height - strokePx)
                     val topLeft = Offset(strokePx / 2f, strokePx / 2f)
@@ -1288,7 +1288,7 @@ fun SessionDepthDonutChart(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(9.dp)
+                                        .size(8.dp)
                                         .clip(CircleShape)
                                         .background(slice.color)
                                 )
@@ -1369,7 +1369,7 @@ fun MasteryFiveAxisRadarChart(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = accent,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
         }
@@ -1377,12 +1377,12 @@ fun MasteryFiveAxisRadarChart(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(206.dp),
+                .height(208.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(194.dp)
+                    .size(196.dp)
                     .pointerInput(axes) {
                         detectTapGestures { offset ->
                             val cx = size.width / 2f
@@ -1458,16 +1458,16 @@ fun MasteryFiveAxisRadarChart(
                     if (sel) {
                         drawCircle(color = axis.color.copy(alpha = 0.25f), radius = 10.dp.toPx(), center = pt)
                     }
-                    drawCircle(color = Color.White, radius = if (sel) 5.5.dp.toPx() else 3.8.dp.toPx(), center = pt)
+                    drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = if (sel) 5.5.dp.toPx() else 3.8.dp.toPx(), center = pt)
                     drawCircle(color = axis.color, radius = if (sel) 3.8.dp.toPx() else 2.5.dp.toPx(), center = pt)
                 }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 axes.forEach { axis ->
                     val sel = axis.key == activeAxis.key
@@ -1482,7 +1482,7 @@ fun MasteryFiveAxisRadarChart(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -1554,7 +1554,7 @@ fun TaskVelocityGroupedChart(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
             Surface(
@@ -1567,7 +1567,7 @@ fun TaskVelocityGroupedChart(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = doneColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                 )
             }
         }
@@ -1575,7 +1575,7 @@ fun TaskVelocityGroupedChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(142.dp)
+                .height(144.dp)
                 .pointerInput(series.size) {
                     detectTapGestures { offset ->
                         if (size.width > 0) {
@@ -1657,7 +1657,7 @@ fun TaskVelocityGroupedChart(
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
                 trendCoords.forEach { pt ->
-                    drawCircle(color = Color.White, radius = 3.5.dp.toPx(), center = pt)
+                    drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = 3.5.dp.toPx(), center = pt)
                     drawCircle(color = AppleAmber, radius = 2.2.dp.toPx(), center = pt)
                 }
             }
@@ -1680,7 +1680,7 @@ fun TaskVelocityGroupedChart(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             ChartLegendDot("Complétées", doneColor)
             ChartLegendDot("Restantes", pendingColor)
@@ -1773,7 +1773,7 @@ fun CoursePerformanceBubbleChart(
                 Text("0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             Canvas(
                 modifier = Modifier
@@ -1868,7 +1868,7 @@ fun CoursePerformanceBubbleChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 34.dp),
+                .padding(start = 36.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("0% accompli", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1885,7 +1885,7 @@ private fun ChartLegendDot(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Box(
             modifier = Modifier

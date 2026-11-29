@@ -307,14 +307,14 @@ fun FocusAnalyticsScreen(
                                 .testTag("analytics_window_${window.key}")
                         ) {
                             Box(
-                                modifier = Modifier.padding(vertical = 9.dp),
+                                modifier = Modifier.padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = window.label,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1
                                 )
                             }
@@ -331,7 +331,7 @@ fun FocusAnalyticsScreen(
                     .fillMaxWidth()
                     .testTag("focus_analytics_chart_card"),
                 cornerRadius = 26.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -344,7 +344,7 @@ fun FocusAnalyticsScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(gradient.softContainer),
                             contentAlignment = Alignment.Center
@@ -353,7 +353,7 @@ fun FocusAnalyticsScreen(
                                 imageVector = Icons.Rounded.Insights,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         Column {
@@ -380,12 +380,12 @@ fun FocusAnalyticsScreen(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = gradient.accentColor,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 FocusAnalyticsLineChart(
                     points = dailyPoints,
@@ -397,10 +397,10 @@ fun FocusAnalyticsScreen(
 
         // KPI Grid (2x2)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AnalyticsKpiTile(
                         title = "Total période",
@@ -425,7 +425,7 @@ fun FocusAnalyticsScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AnalyticsKpiTile(
                         title = "Meilleur jour",
@@ -456,7 +456,7 @@ fun FocusAnalyticsScreen(
             AppleCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -476,7 +476,7 @@ fun FocusAnalyticsScreen(
                         modifier = Modifier.testTag("analytics_start_focus_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
@@ -484,7 +484,7 @@ fun FocusAnalyticsScreen(
                                 imageVector = Icons.Rounded.Timer,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Lancer Focus",
@@ -506,7 +506,7 @@ fun FocusAnalyticsScreen(
                     )
                 } else {
                     val maxCourseMins = courseBreakdown.maxOf { it.second }.coerceAtLeast(1)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         courseBreakdown.take(5).forEach { (courseTitle, mins, color) ->
                             val ratio = (mins.toFloat() / maxCourseMins.toFloat()).coerceIn(0.05f, 1f)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -535,7 +535,7 @@ fun FocusAnalyticsScreen(
                                     progress = { ratio },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(7.dp)
+                                        .height(8.dp)
                                         .clip(CircleShape),
                                     color = color,
                                     trackColor = color.copy(alpha = 0.14f),
@@ -553,7 +553,7 @@ fun FocusAnalyticsScreen(
             AppleCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Modes utilisés (${selectedWindow.label})",
@@ -574,8 +574,8 @@ fun FocusAnalyticsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = stat.label,
@@ -612,7 +612,7 @@ fun FocusAnalyticsScreen(
                     .fillMaxWidth()
                     .testTag("focus_analytics_heatmap_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -648,7 +648,7 @@ fun FocusAnalyticsScreen(
                     .fillMaxWidth()
                     .testTag("focus_analytics_stacked_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Mix quotidien par mode (${selectedWindow.label})",
@@ -673,7 +673,7 @@ fun FocusAnalyticsScreen(
                     .fillMaxWidth()
                     .testTag("focus_analytics_radar_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Rythme hebdomadaire (Lun – Dim)",
@@ -681,7 +681,7 @@ fun FocusAnalyticsScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 WeekdayRadarAndBarsChart(points = weekdayRhythm)
             }
         }
@@ -693,7 +693,7 @@ fun FocusAnalyticsScreen(
                     .fillMaxWidth()
                     .testTag("focus_analytics_depth_card"),
                 cornerRadius = 24.dp,
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(20.dp)
             ) {
                 Text(
                     text = "Profondeur & Profils Focus",
@@ -701,7 +701,7 @@ fun FocusAnalyticsScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 SessionDepthDonutChart(
                     sessions = windowStudySessions,
                     profiles = focusProfiles
@@ -777,7 +777,7 @@ fun FocusAnalyticsLineChart(
                         imageVector = Icons.Rounded.CalendarToday,
                         contentDescription = null,
                         tint = gradient.accentColor,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Column {
                         Text(
@@ -807,7 +807,7 @@ fun FocusAnalyticsLineChart(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         val avgLineColor = AppleEmerald.copy(alpha = 0.65f)
@@ -816,7 +816,7 @@ fun FocusAnalyticsLineChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(186.dp),
+                .height(188.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Left Y-axis scale ticks (D3-style clean domain ticks)
@@ -824,7 +824,7 @@ fun FocusAnalyticsLineChart(
                 modifier = Modifier
                     .width(40.dp)
                     .fillMaxHeight()
-                    .padding(top = 6.dp, bottom = 14.dp),
+                    .padding(top = 8.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End
             ) {
@@ -845,7 +845,7 @@ fun FocusAnalyticsLineChart(
                 )
             }
 
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             Canvas(
                 modifier = Modifier
@@ -963,7 +963,7 @@ fun FocusAnalyticsLineChart(
                     }
                     if (isSel || count <= 14 || points[idx].minutes > 0) {
                         drawCircle(
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             radius = if (isSel) 5.5.dp.toPx() else 3.2.dp.toPx(),
                             center = pt
                         )
@@ -981,7 +981,7 @@ fun FocusAnalyticsLineChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 46.dp, end = 4.dp),
+                .padding(start = 48.dp, end = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             val step = when {
@@ -1004,15 +1004,15 @@ fun FocusAnalyticsLineChart(
         }
 
         if (averageMinutes > 0) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 46.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(start = 48.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 14.dp, height = 2.dp)
+                        .size(width = 16.dp, height = 2.dp)
                         .background(AppleEmerald)
                 )
                 Text(
@@ -1092,12 +1092,12 @@ private fun AnalyticsKpiTile(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier

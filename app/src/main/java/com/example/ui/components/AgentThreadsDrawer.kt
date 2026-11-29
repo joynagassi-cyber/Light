@@ -100,11 +100,11 @@ fun AgentThreadsDrawerSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(gradient.appBrush()),
                         contentAlignment = Alignment.Center
@@ -112,8 +112,8 @@ fun AgentThreadsDrawerSheet(
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Text(
@@ -139,14 +139,14 @@ fun AgentThreadsDrawerSheet(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = gradient.accentColor,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
                     .testTag("agent_new_thread_button")
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Nouvelle discussion", fontWeight = FontWeight.SemiBold)
             }
@@ -156,7 +156,7 @@ fun AgentThreadsDrawerSheet(
             if (threads.isNotEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AgentHistoryPeriod.entries.forEach { option ->
                         FilterChip(selected = option == period, onClick = { period = option },
@@ -174,13 +174,13 @@ fun AgentThreadsDrawerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f).testTag("agent_history_list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     history.forEach { (section, sectionThreads) ->
                         item(key = "section_${section.name}") {
                             Text(section.label, style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+                                modifier = Modifier.padding(top = 8.dp).semantics { heading() })
                         }
                         items(sectionThreads, key = { "thread_${it.id}" }) { thread ->
                             val selected = thread.id == activeThreadId
@@ -207,13 +207,13 @@ fun AgentThreadsDrawerSheet(
                                         .fillMaxWidth()
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ChatBubbleOutline,
                                         contentDescription = null,
                                         tint = if (selected) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
@@ -249,7 +249,7 @@ fun AgentThreadsDrawerSheet(
                                             imageVector = Icons.Rounded.DeleteOutline,
                                             contentDescription = "Supprimer ce fil",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
@@ -296,11 +296,11 @@ fun AgentChatTopBar(
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(gradient.appBrush()),
                     contentAlignment = Alignment.Center
@@ -308,8 +308,8 @@ fun AgentChatTopBar(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f, fill = false)) {

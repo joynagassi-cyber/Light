@@ -123,7 +123,6 @@ fun FocusScreen(
     focusProfiles: List<FocusProfile> = emptyList(),
     onSelectFocusProfile: (FocusProfile?) -> Unit = {},
     onOpenFocusProfiles: () -> Unit = {},
-    onToggleAdaptiveSoundscapes: (Boolean) -> Unit = {},
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -185,10 +184,10 @@ fun FocusScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.Black.copy(alpha = 0.52f),
-                            Color.Black.copy(alpha = 0.16f),
-                            Color.Black.copy(alpha = 0.24f),
-                            Color.Black.copy(alpha = 0.62f)
+                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.52f),
+                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f),
+                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.24f),
+                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f)
                         )
                     )
                 )
@@ -198,7 +197,7 @@ fun FocusScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("focus_list"),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -214,11 +213,11 @@ fun FocusScreen(
                             text = "Focus",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Surface(
                                 shape = CircleShape,
@@ -236,7 +235,7 @@ fun FocusScreen(
                             Text(
                                 text = if (isStopwatch) "Chronomètre libre" else "Mode ${focusState.mode.label}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -259,7 +258,7 @@ fun FocusScreen(
                                     imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = "Personnaliser et régler Focus",
                                     tint = focusTheme.accentColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -339,7 +338,7 @@ fun FocusScreen(
                     shadowElevation = 2.dp
                 ) {
                     Row(
-                        modifier = Modifier.padding(3.dp),
+                        modifier = Modifier.padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         FocusKind.entries.forEach { kind ->
@@ -351,20 +350,20 @@ fun FocusScreen(
                                 modifier = Modifier.testTag("focus_kind_${kind.name.lowercase()}")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
                                         imageVector = if (kind == FocusKind.POMODORO) Icons.Rounded.Timer else Icons.Rounded.AvTimer,
                                         contentDescription = null,
-                                        tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = kind.label,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -401,7 +400,7 @@ fun FocusScreen(
                                     .testTag("focus_mode_${mode.id}")
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -462,15 +461,15 @@ fun FocusScreen(
                                     .testTag("focus_course_picker_chip")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Book,
                                         contentDescription = null,
                                         tint = focusTheme.accentColor,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = selectedCourse?.code ?: focusState.selectedTaskTitle,
@@ -503,9 +502,9 @@ fun FocusScreen(
                                 modifier = Modifier.testTag("focus_audio_quick_pill")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     if (audioState.isPlaying) {
                                         AnimatedAudioEqualizer(tint = focusTheme.accentColor)
@@ -514,16 +513,11 @@ fun FocusScreen(
                                             imageVector = Icons.Rounded.Headphones,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(15.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
-                                    val quickPillLabel = when {
-                                        audioState.isPlaying && audioState.adaptiveEnabled && audioState.binauralMixLevel > 0f ->
-                                            "${audioState.selectedTrack.title} · ${audioState.binauralHz.toInt()} Hz"
-                                        else -> audioState.selectedTrack.title
-                                    }
                                     Text(
-                                        text = quickPillLabel,
+                                        text = audioState.selectedTrack.title,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (audioState.isPlaying) focusTheme.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -533,7 +527,7 @@ fun FocusScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Central Progress Ring with Atmospheric Night Vignette + Illustration
                         GradientProgressRing(
@@ -541,7 +535,7 @@ fun FocusScreen(
                             strokeWidth = 9.dp,
                             trackColor = focusTheme.trackColor,
                             progressColors = focusTheme.gradientColors + focusTheme.gradientColors.first(),
-                            modifier = Modifier.size(134.dp)
+                            modifier = Modifier.size(136.dp)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -610,7 +604,7 @@ fun FocusScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         Surface(
                             onClick = { showFocusProfilePickerDialog = true },
@@ -625,13 +619,13 @@ fun FocusScreen(
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.School,
                                     contentDescription = null,
                                     tint = if (selectedFocusProfile != null) focusTheme.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = selectedFocusProfile?.title ?: focusState.selectedFocusProfileTitle.ifBlank { "Profil de focus : Libre" },
@@ -644,12 +638,12 @@ fun FocusScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Control Row: Reset | Play/Pause | Lap (Stopwatch) | Log Session
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
@@ -674,10 +668,10 @@ fun FocusScreen(
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = focusTheme.accentColor,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 modifier = Modifier
-                                    .height(50.dp)
+                                    .height(52.dp)
                                     .weight(1f)
                                     .testTag("focus_play_pause_button")
                             ) {
@@ -685,7 +679,7 @@ fun FocusScreen(
                                     imageVector = if (focusState.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                     contentDescription = null
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = if (focusState.isRunning) "Pause" else "Démarrer",
                                     style = MaterialTheme.typography.titleMedium,
@@ -747,7 +741,7 @@ fun FocusScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         focusState.laps.reversed().forEachIndexed { revIdx, totalSecs ->
                             val lapNum = focusState.laps.size - revIdx
                             val prevSecs = if (lapNum > 1) focusState.laps[lapNum - 2] else 0
@@ -794,7 +788,7 @@ fun FocusScreen(
                         text = "Sessions récentes (${sessions.size})",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Surface(
                         shape = CircleShape,
@@ -805,7 +799,7 @@ fun FocusScreen(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = focusTheme.accentColor,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -832,7 +826,7 @@ fun FocusScreen(
                     AppleCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 18.dp,
-                        contentPadding = PaddingValues(14.dp)
+                        contentPadding = PaddingValues(16.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -877,7 +871,7 @@ fun FocusScreen(
                                     text = "${session.durationMinutes} min",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = focusTheme.accentColor,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -893,7 +887,7 @@ fun FocusScreen(
             onDismissRequest = { showCoursePickerDialog = false },
             title = { Text("Associer à une matière") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         onClick = {
                             onSelectCourse(null)
@@ -965,7 +959,7 @@ fun FocusScreen(
             onDismissRequest = { showFocusProfilePickerDialog = false },
             title = { Text("Profil de Focus") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         onClick = {
                             onSelectFocusProfile(null)
@@ -1060,7 +1054,6 @@ fun FocusScreen(
             onToggleAudioPlayPause = onToggleAudioPlayPause,
             onAudioVolumeChange = onAudioVolumeChange,
             onToggleAutoPlayAudio = onToggleAutoPlayAudio,
-            onToggleAdaptiveSoundscapes = onToggleAdaptiveSoundscapes,
             onUpdateTimerDurations = onUpdateTimerDurations,
             onUpdateAutoLogStopwatch = onUpdateAutoLogStopwatch,
             onOpenFullSettings = onOpenSettings,
@@ -1083,7 +1076,8 @@ private fun formatClockSeconds(totalSeconds: Int): String {
 
 /** The workspace chrome is not composed while a running session is in the foreground. */
 @Composable
-internal fun ImmersiveFocusSession(focusState: FocusTimerState, onExit: () -> Unit) {
+internal fun ImmersiveFocusSession(focusState: FocusTimerState, focusThemeId: String = "rain_window", onExit: () -> Unit) {
+    val focusTheme = focusThemeFor(focusThemeId)
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view) {
         val previous = view.keepScreenOn
@@ -1105,31 +1099,31 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, onExit: () -> Un
     )
     val isRunning = focusState.isRunning
     Box(Modifier.fillMaxSize()) {
-        // Fullscreen background using premium image + gradient overlay
+        // Fullscreen background using selected focus theme image + gradient overlay
         Image(
-            painter = painterResource(id = R.drawable.focus_bg_mountain_road),
+            painter = painterResource(id = focusTheme.imageRes),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.45f)))
+                Brush.verticalGradient(listOf(MaterialTheme.colorScheme.scrim.copy(alpha = 0.15f), MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)))
             )
         )
         IconButton(onClick = onExit, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).testTag("exit_immersive_focus")) {
-            Icon(Icons.Rounded.Close, contentDescription = "Quitter le plein écran", tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(Icons.Rounded.Close, contentDescription = "Quitter le plein écran", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
         }
         Column(Modifier.align(Alignment.Center).padding(LightSpacing.three), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // Circular rotating card
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
                 androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                     val stroke = 10.dp.toPx()
-                    drawCircle(color = Color.White.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                    drawCircle(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
                     val sweep = if (focusState.kind == FocusKind.STOPWATCH) 270f else progress * 360f
                     val startAngle = if (isRunning) rotation - 90f else -90f
                     drawArc(
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         startAngle = startAngle,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -1137,7 +1131,7 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, onExit: () -> Un
                     )
                     if (isRunning) {
                         drawArc(
-                            color = Color.White.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.35f),
                             startAngle = rotation + 120f,
                             sweepAngle = 40f,
                             useCenter = false,
@@ -1145,17 +1139,17 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, onExit: () -> Un
                         )
                     }
                 }
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.92f), shadowElevation = 12.dp, modifier = Modifier.size(220.dp).testTag("immersive_focus_card")) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f), shadowElevation = 12.dp, modifier = Modifier.size(220.dp).testTag("immersive_focus_card")) {
                     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(focusState.selectedTaskTitle.ifBlank { "Session Focus" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Color(0xFF101319), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        Spacer(Modifier.height(6.dp))
-                        Text(formatClockSeconds(seconds), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Color(0xFF101319), modifier = Modifier.testTag("immersive_focus_clock"))
+                        Text(focusState.selectedTaskTitle.ifBlank { "Session Focus" }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Spacer(Modifier.height(8.dp))
+                        Text(formatClockSeconds(seconds), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("immersive_focus_clock"))
                         Spacer(Modifier.height(4.dp))
-                        Text(if (isRunning) "En cours" else "En pause", style = MaterialTheme.typography.labelMedium, color = Color(0xFF5B6170))
+                        Text(if (isRunning) "En cours" else "En pause", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            Text("Touchez ✕ pour quitter le mode immersif", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
+            Text("Touchez ✕ pour quitter le mode immersif", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
         }
     }
 }

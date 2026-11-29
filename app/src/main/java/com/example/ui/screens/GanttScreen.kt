@@ -181,7 +181,7 @@ fun GanttScreen(
 
     Column(
         modifier = modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 84.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -215,22 +215,22 @@ fun GanttScreen(
             }
         }
 
-        AppleCard(contentPadding = PaddingValues(14.dp), cornerRadius = 20.dp) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppleCard(contentPadding = PaddingValues(16.dp), cornerRadius = 20.dp) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SummaryMetric("${visibleTasks.size}", "éléments visibles", gradient.accentColor, Modifier.weight(1f))
                 SummaryMetric("${validTasks.count { it.category == "milestone" }}", "jalons", Color(0xFFC18A25), Modifier.weight(1f))
                 SummaryMetric("$overdueCount", "en retard", if (overdueCount > 0) Color(0xFFC5445C) else MaterialTheme.colorScheme.onSurfaceVariant, Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 Box(Modifier.fillMaxWidth(completion).fillMaxHeight().background(gradient.accentColor))
             }
-            Text("${(completion * 100).toInt()} % des tâches terminées", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            Text("${(completion * 100).toInt()} % des tâches terminées", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GanttScale.entries.forEach { option ->
                 FilterChip(
@@ -242,31 +242,31 @@ fun GanttScreen(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { anchorIso = stepAnchor(anchor, scale, -1).toString() }, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.Rounded.ArrowBackIosNew, contentDescription = "Période précédente", modifier = Modifier.size(17.dp))
+            IconButton(onClick = { anchorIso = stepAnchor(anchor, scale, -1).toString() }, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Rounded.ArrowBackIosNew, contentDescription = "Période précédente", modifier = Modifier.size(16.dp))
             }
             Text(periodLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-            IconButton(onClick = { anchorIso = LocalDate.now().toString() }, modifier = Modifier.size(42.dp).testTag("gantt_go_today")) {
-                Icon(Icons.Rounded.Today, contentDescription = "Aujourd'hui", modifier = Modifier.size(19.dp))
+            IconButton(onClick = { anchorIso = LocalDate.now().toString() }, modifier = Modifier.size(44.dp).testTag("gantt_go_today")) {
+                Icon(Icons.Rounded.Today, contentDescription = "Aujourd'hui", modifier = Modifier.size(20.dp))
             }
-            IconButton(onClick = { anchorIso = stepAnchor(anchor, scale, 1).toString() }, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.Rounded.ArrowForwardIos, contentDescription = "Période suivante", modifier = Modifier.size(17.dp))
+            IconButton(onClick = { anchorIso = stepAnchor(anchor, scale, 1).toString() }, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Rounded.ArrowForwardIos, contentDescription = "Période suivante", modifier = Modifier.size(16.dp))
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = selectedProjectId == "all", onClick = { selectedProjectId = "all" }, label = { Text("Tous les projets") }, modifier = Modifier.testTag("gantt_project_all"))
             projects.forEach { project ->
                 FilterChip(selected = selectedProjectId == project.id, onClick = { selectedProjectId = project.id }, label = { Text(project.title, maxLines = 1) }, modifier = Modifier.testTag("gantt_project_${project.id}"))
             }
         }
-        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = selectedCourseId == "all", onClick = { selectedCourseId = "all" }, label = { Text("Toutes les matières") }, modifier = Modifier.testTag("gantt_course_all"))
             courses.forEach { course ->
                 FilterChip(selected = selectedCourseId == course.id, onClick = { selectedCourseId = course.id }, label = { Text(course.code.ifBlank { course.title }, maxLines = 1) }, modifier = Modifier.testTag("gantt_course_${course.id}"))
             }
         }
-        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GanttStatusFilter.entries.forEach { filter ->
                 FilterChip(selected = statusFilter == filter, onClick = { statusFilter = filter }, label = { Text(filter.label) }, modifier = Modifier.testTag("gantt_status_${filter.name.lowercase()}") )
             }
@@ -276,7 +276,7 @@ fun GanttScreen(
         if (visibleTasks.isEmpty() && visibleProjects.isEmpty()) {
             AppleCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(24.dp)) {
                 Text(if (validTasks.isEmpty()) "Aucun élément planifié" else "Aucune tâche sur cette période", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Text("Créez un projet ou ajoutez une tâche depuis le menu ⋮. Les dates de début et d'échéance apparaîtront dans le diagramme.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 5.dp))
+                Text("Créez un projet ou ajoutez une tâche depuis le menu ⋮. Les dates de début et d'échéance apparaîtront dans le diagramme.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         } else {
             AppleCard(modifier = Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(0.dp), cornerRadius = 20.dp) {
@@ -292,7 +292,7 @@ fun GanttScreen(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(leftWidth).padding(start = 14.dp, top = 8.dp, bottom = 8.dp)
+                            modifier = Modifier.width(leftWidth).padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
                         )
                         Row(
                             modifier = Modifier.weight(1f).horizontalScroll(timelineScroll).padding(vertical = 8.dp),
@@ -346,7 +346,7 @@ fun GanttScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = gradient.accentColor,
-                                        modifier = Modifier.width(leftWidth).padding(start = 14.dp, top = 12.dp, bottom = 6.dp),
+                                        modifier = Modifier.width(leftWidth).padding(start = 16.dp, top = 12.dp, bottom = 6.dp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -404,7 +404,7 @@ fun GanttScreen(
             onDismissRequest = { showCreateChooser = false },
             title = { Text("Ajouter au planning") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Surface(
                         onClick = {
                             showCreateChooser = false
@@ -414,7 +414,7 @@ fun GanttScreen(
                         color = gradient.softContainer,
                         modifier = Modifier.fillMaxWidth().testTag("gantt_fab_choose_task")
                     ) {
-                        Column(Modifier.padding(14.dp)) {
+                        Column(Modifier.padding(16.dp)) {
                             Text("Nouvelle tâche ou jalon", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = gradient.accentColor)
                             Text("Planifier une tâche avec date, priorité et catégorie", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -429,7 +429,7 @@ fun GanttScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                         modifier = Modifier.fillMaxWidth().testTag("gantt_fab_choose_project")
                     ) {
-                        Column(Modifier.padding(14.dp)) {
+                        Column(Modifier.padding(16.dp)) {
                             Text("Nouveau projet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             Text("Regrouper plusieurs tâches sur une période donnée", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -486,7 +486,7 @@ private fun GanttProjectRow(
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "Actions pour ${project.title}", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Actions pour ${project.title}", modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(text = { Text("Ajouter une tâche") }, leadingIcon = { Icon(Icons.Rounded.Add, null) }, onClick = { menuExpanded = false; onAddTask() })
@@ -510,7 +510,7 @@ private fun GanttProjectRow(
                             )
                     ) {
                         Surface(
-                            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.92f).height(67.dp),
+                            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.92f).height(68.dp),
                             color = Color.Transparent,
                             border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                         ) {}
@@ -521,7 +521,7 @@ private fun GanttProjectRow(
                 Box(
                     modifier = Modifier.offset(x = columnWidth * start + 2.dp)
                         .width((columnWidth * (end - start) - 4.dp).coerceAtLeast(8.dp))
-                        .height(13.dp).align(Alignment.CenterStart)
+                        .height(12.dp).align(Alignment.CenterStart)
                         .clip(CircleShape).background(gradient.accentColor.copy(alpha = 0.72f))
                         .testTag("gantt_project_bar_${project.id}")
                 )
@@ -588,7 +588,7 @@ private fun ProjectEditorDialog(
                 if (!datesValid) Text("Vérifiez les dates : l'échéance doit suivre le début.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                 if (project != null) {
                     Text("État du projet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("active" to "En cours", "on_hold" to "En pause", "completed" to "Terminé").forEach { (key, label) ->
                             FilterChip(selected = status == key, onClick = { status = key }, label = { Text(label) })
                         }
@@ -674,8 +674,8 @@ private fun GanttTaskRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(modifier = Modifier.width(leftWidth).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onToggleTask(task) }, modifier = Modifier.size(38.dp).testTag("gantt_toggle_${task.id}")) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = if (task.completed) "Réouvrir ${task.title}" else "Terminer ${task.title}", tint = if (task.completed) Color(0xFF61A781) else MaterialTheme.colorScheme.outline, modifier = Modifier.size(19.dp))
+            IconButton(onClick = { onToggleTask(task) }, modifier = Modifier.size(40.dp).testTag("gantt_toggle_${task.id}")) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = if (task.completed) "Réouvrir ${task.title}" else "Terminer ${task.title}", tint = if (task.completed) Color(0xFF61A781) else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(task.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -689,7 +689,7 @@ private fun GanttTaskRow(
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "Actions pour ${task.title}", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Actions pour ${task.title}", modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(text = { Text(if (task.completed) "Réouvrir" else "Marquer terminée") }, leadingIcon = { Icon(Icons.Rounded.CheckCircle, null) }, onClick = { onToggleTask(task); menuExpanded = false })

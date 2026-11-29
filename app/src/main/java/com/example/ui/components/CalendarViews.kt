@@ -100,7 +100,7 @@ fun CalendarModeSelectorRow(
                 },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = gradient.accentColor,
-                    selectedLabelColor = Color.White,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                     containerColor = MaterialTheme.colorScheme.surface,
                     labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
@@ -184,7 +184,7 @@ fun CalendarShowcaseCard(
     AppleCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 24.dp,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
         // Unified Period Header
         Row(
@@ -244,7 +244,7 @@ fun CalendarShowcaseCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         when (mode) {
             CalendarViewMode.DAY -> DayTimelineView(
@@ -336,7 +336,7 @@ private fun DayTimelineView(
                     text = "Aucun bloc planifié le ${date.dayOfMonth}/${date.monthValue}. Touchez + pour ajouter un créneau.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(16.dp)
                 )
             }
         } else {
@@ -375,7 +375,7 @@ private fun DayTimelineView(
                         .fillMaxWidth()
                         .padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = freeSlot,
@@ -414,7 +414,7 @@ private fun DayTimelineBlock(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.End,
@@ -441,14 +441,14 @@ private fun DayTimelineBlock(
                 .clip(RoundedCornerShape(16.dp))
                 .background(catColor.copy(alpha = 0.09f))
                 .border(0.8.dp, catColor.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
-                .padding(horizontal = 10.dp, vertical = 10.dp + blockHeightExtra),
+                .padding(horizontal = 12.dp, vertical = 10.dp + blockHeightExtra),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .width(3.5.dp)
-                    .height(34.dp)
+                    .width(3.4.dp)
+                    .height(36.dp)
                     .clip(CircleShape)
                     .background(catColor)
             )
@@ -536,7 +536,7 @@ private fun ThreeDayColumnsView(
                     )
                     .clickable { onSelectDate(day) }
                     .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -558,7 +558,7 @@ private fun ThreeDayColumnsView(
                                 text = "${dayTasks.size}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = gradient.accentColor,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
                             )
                         }
                     }
@@ -579,7 +579,7 @@ private fun ThreeDayColumnsView(
                             color = catColor.copy(alpha = LightSurfaceTokens.categoryFill),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                                 Text(
                                     text = "${task.scheduledTime.ifBlank { "Jour" }} · ${task.estimatedMinutes}m",
                                     style = MaterialTheme.typography.labelSmall,
@@ -651,21 +651,21 @@ private fun WeekStripCalendarView(
                         else Modifier
                     )
                     .clickable { onSelectDate(day) }
-                    .padding(vertical = 10.dp)
+                    .padding(vertical = 12.dp)
             ) {
                 Text(
                     text = dayLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = day.dayOfMonth.toString(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) Color.White else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 CategoryDotsStrip(dayTasks = dayTasks, isSelected = isSelected)
             }
         }
@@ -691,7 +691,7 @@ private fun MonthGridCalendarView(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("calendar_month_view"),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             weekdayHeaders.forEach { lbl ->
@@ -718,7 +718,7 @@ private fun MonthGridCalendarView(
                     val cellIdx = rowStart + col
                     val dayNum = cellIdx - leadingBlanks + 1
                     if (dayNum < 1 || dayNum > daysInMonth) {
-                        Spacer(modifier = Modifier.weight(1f).height(46.dp))
+                        Spacer(modifier = Modifier.weight(1f).height(48.dp))
                     } else {
                         val date = ym.atDay(dayNum)
                         val isSelected = date == selectedDate
@@ -730,7 +730,7 @@ private fun MonthGridCalendarView(
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .height(48.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .then(
                                     if (isSelected) Modifier.background(gradient.appBrush())
@@ -743,7 +743,7 @@ private fun MonthGridCalendarView(
                                 text = dayNum.toString(),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             CategoryDotsStrip(dayTasks = dayTasks, isSelected = isSelected)
@@ -784,7 +784,7 @@ private fun QuarterMonthsCalendarView(
                 } else null,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -839,12 +839,12 @@ private fun YearOverviewCalendarView(
 
     Column(
         modifier = Modifier.fillMaxWidth().testTag("calendar_year_view"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         months.chunked(2).forEach { rowMonths ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 rowMonths.forEach { ym ->
                     val monthTasks = tasks.filter { it.dueDateIso.startsWith(ym.toString()) }
@@ -863,7 +863,7 @@ private fun YearOverviewCalendarView(
                         } else null,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Column(Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
+                        Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -971,11 +971,11 @@ private fun MiniMonthGrid(
                             text = date.dayOfMonth.toString(),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = dayTextSize.sp),
                             fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) Color.White else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (isToday) gradient.accentColor else MaterialTheme.colorScheme.onSurface
                         )
                         if (hasTasks && !isSelected && !isToday) {
                             Box(
-                                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(3.dp)
+                                Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(4.dp)
                                     .clip(CircleShape).background(gradient.accentColor)
                             )
                         }
@@ -995,16 +995,16 @@ private fun CategoryDotsStrip(
         dayTasks.map { TaskCategory.fromKey(it.category) }.distinct().take(3)
     }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.height(6.dp)
+        modifier = Modifier.height(8.dp)
     ) {
         distinctCategories.forEach { cat ->
             Box(
                 modifier = Modifier
-                    .size(5.dp)
+                    .size(4.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) Color.White else cat.accentColor())
+                    .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else cat.accentColor())
             )
         }
     }

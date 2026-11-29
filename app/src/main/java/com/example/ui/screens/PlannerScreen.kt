@@ -178,7 +178,7 @@ fun PlannerScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     // Tappable active view indicator pill
                     LightControl(
                         onClick = { viewsMenuExpanded = true },
@@ -186,15 +186,15 @@ fun PlannerScreen(
                         modifier = Modifier.testTag("calendar_active_view_pill")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = calendarMode.menuIcon(),
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(12.dp)
                             )
                             Text(
                                 text = "Vue : ${calendarMode.label}",
@@ -206,7 +206,7 @@ fun PlannerScreen(
                                 imageVector = Icons.Rounded.ExpandMore,
                                 contentDescription = "Changer de vue",
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -226,8 +226,8 @@ fun PlannerScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Ajouter une tâche",
-                                tint = Color.White,
-                                modifier = Modifier.size(23.dp)
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -242,7 +242,7 @@ fun PlannerScreen(
                                     imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = "Organiser les 6 vues du calendrier",
                                     tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -363,7 +363,7 @@ fun PlannerScreen(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CalendarShowcaseCard(
                     mode = calendarMode,
                     selectedDateIso = selectedDateIso,
@@ -563,11 +563,11 @@ private fun SmartAiPlannerCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(gradient.appBrush()),
                     contentAlignment = Alignment.Center
@@ -575,7 +575,7 @@ private fun SmartAiPlannerCard(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -600,7 +600,7 @@ private fun SmartAiPlannerCard(
         }
 
         AnimatedVisibility(visible = expanded) {
-            Column(modifier = Modifier.padding(top = 14.dp)) {
+            Column(modifier = Modifier.padding(top = 16.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -623,7 +623,7 @@ private fun SmartAiPlannerCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = goalText,
@@ -637,7 +637,7 @@ private fun SmartAiPlannerCard(
                         .testTag("ai_goal_input")
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -670,7 +670,7 @@ private fun SmartAiPlannerCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 when (aiPlanState) {
                     is AiPlanUiState.Idle, is AiPlanUiState.Error -> {
@@ -680,13 +680,13 @@ private fun SmartAiPlannerCard(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(bottom = 10.dp)
+                                    .padding(bottom = 12.dp)
                             ) {
                                 Text(
                                     text = aiPlanState.message,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AppleRose,
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(12.dp)
                                 )
                             }
                         }
@@ -699,7 +699,7 @@ private fun SmartAiPlannerCard(
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = gradient.accentColor,
-                                contentColor = Color.White
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -709,7 +709,7 @@ private fun SmartAiPlannerCard(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Générer mon planning IA")
@@ -725,11 +725,11 @@ private fun SmartAiPlannerCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(24.dp),
                                 color = gradient.accentColor,
                                 strokeWidth = 2.5.dp
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = "Le modèle actif prépare votre planning…",
                                 modifier = Modifier.weight(1f),
@@ -759,7 +759,7 @@ private fun SmartAiPlannerCard(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = gradient.onSoftContainer
                                 )
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 plan.tasks.forEach { item ->
                                     val itemCat = TaskCategory.fromKey(item.category)
                                     Row(
@@ -771,7 +771,7 @@ private fun SmartAiPlannerCard(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(7.dp)
+                                                .size(8.dp)
                                                 .clip(CircleShape)
                                                 .background(itemCat.accentColor())
                                         )
@@ -791,10 +791,10 @@ private fun SmartAiPlannerCard(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             OutlinedButton(
                                 onClick = onReset,
@@ -808,7 +808,7 @@ private fun SmartAiPlannerCard(
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = gradient.accentColor,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 modifier = Modifier
                                     .weight(1.4f)
@@ -849,7 +849,7 @@ private fun PlannerTaskRow(
     AppleCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)
+        contentPadding = PaddingValues(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -881,7 +881,7 @@ private fun PlannerTaskRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TaskCategoryPill(category = category)
                     Surface(
@@ -892,7 +892,7 @@ private fun PlannerTaskRow(
                             text = priorityLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = priorityColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                     if (task.aiGenerated) {
@@ -904,7 +904,7 @@ private fun PlannerTaskRow(
                                 text = "IA",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = gradient.accentColor,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }

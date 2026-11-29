@@ -5,8 +5,6 @@ import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.audio.AdaptiveSoundscapeCalculator
-import com.example.audio.BinauralBand
 import com.example.audio.FocusAudioCatalog
 import com.example.audio.FocusAudioEngine
 import com.example.audio.FocusAudioTrack
@@ -113,15 +111,7 @@ data class FocusAudioUiState(
     val selectedTrack: FocusAudioTrack = FocusAudioCatalog.tracks.first(),
     val isPlaying: Boolean = false,
     val volume: Float = 0.65f,
-    val autoPlayWithTimer: Boolean = false,
-    val adaptiveEnabled: Boolean = true,
-    val adaptiveIntensity: Float = 0.45f,
-    val effectiveVolume: Float = volume,
-    val binauralBand: BinauralBand = BinauralBand.ALPHA,
-    val binauralHz: Float = 10f,
-    val binauralMixLevel: Float = 0f,
-    val isDeepWorkPhase: Boolean = false,
-    val phaseLabel: String = "En attente · Volume atténué"
+    val autoPlayWithTimer: Boolean = false
 )
 
 sealed interface AiPlanUiState {
@@ -348,32 +338,13 @@ class StudyViewModel(
     private val _audioPlaying = MutableStateFlow(false)
     val audioState: StateFlow<FocusAudioUiState> = combine(
         appSettings,
-        _audioPlaying,
-        _focusState
-    ) { settings, playing, focus ->
-        val adaptive = AdaptiveSoundscapeCalculator.compute(
-            modeId = focus.mode.id,
-            isRunning = focus.isRunning,
-            totalSeconds = focus.totalSeconds,
-            remainingSeconds = focus.remainingSeconds,
-            elapsedSeconds = focus.elapsedSeconds,
-            baseVolume = settings.audioVolume,
-            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
-            selectedTrackId = settings.selectedAudioTrackId
-        )
+        _audioPlaying
+    ) { settings, playing ->
         FocusAudioUiState(
             selectedTrack = FocusAudioCatalog.byId(settings.selectedAudioTrackId),
             isPlaying = playing,
             volume = settings.audioVolume,
-            autoPlayWithTimer = settings.autoPlayAudioWithFocus,
-            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
-            adaptiveIntensity = adaptive.intensity,
-            effectiveVolume = adaptive.effectiveVolume,
-            binauralBand = adaptive.binauralBand,
-            binauralHz = adaptive.binauralHz,
-            binauralMixLevel = adaptive.binauralMixLevel,
-            isDeepWorkPhase = adaptive.isDeepWorkPhase,
-            phaseLabel = adaptive.phaseLabel
+            autoPlayWithTimer = settings.autoPlayAudioWithFocus
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FocusAudioUiState())
 
@@ -413,20 +384,10 @@ class StudyViewModel(
         }
         launchProfileInit()
 
-        viewModelScope.launch {
-            audioState.collect { audio ->
-                focusAudioEngine.updateAdaptiveParams(
-                    volume = audio.effectiveVolume,
-                    binauralCarrierHz = audio.binauralBand.carrierHz,
-                    binauralBeatHz = audio.binauralHz.toDouble(),
-                    binauralOverlayMix = audio.binauralMixLevel
-                )
-            }
-        }
-
         // Keep idle Pomodoro duration synced with DataStore preferences
         viewModelScope.launch {
             appSettings.collect { settings ->
+                focusAudioEngine.setVolume(settings.audioVolume)
                 val state = _focusState.value
                 if (!state.isRunning && state.kind == FocusKind.POMODORO && state.remainingSeconds == state.totalSeconds) {
                     val mins = configuredMinutesFor(state.mode, settings)
@@ -685,35 +646,13 @@ class StudyViewModel(
         }
     }
 
-    private fun startAudioWithAdaptive(trackId: String = appSettings.value.selectedAudioTrackId): Boolean {
-        val settings = appSettings.value
-        val focus = _focusState.value
-        val adaptive = AdaptiveSoundscapeCalculator.compute(
-            modeId = focus.mode.id,
-            isRunning = focus.isRunning,
-            totalSeconds = focus.totalSeconds,
-            remainingSeconds = focus.remainingSeconds,
-            elapsedSeconds = focus.elapsedSeconds,
-            baseVolume = settings.audioVolume,
-            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
-            selectedTrackId = trackId
-        )
-        return focusAudioEngine.start(
-            trackId = trackId,
-            volume = adaptive.effectiveVolume,
-            binauralCarrierHz = adaptive.binauralBand.carrierHz,
-            binauralBeatHz = adaptive.binauralHz.toDouble(),
-            binauralOverlayMix = adaptive.binauralMixLevel
-        )
-    }
-
     fun selectAudioTrack(trackId: String) {
         val track = FocusAudioCatalog.byId(trackId)
         viewModelScope.launch {
             themePreferencesStore.updateSelectedAudioTrack(track.id)
         }
         if (_audioPlaying.value) {
-            startAudioWithAdaptive(track.id)
+            focusAudioEngine.start(track.id, appSettings.value.audioVolume)
         }
     }
 
@@ -722,7 +661,8 @@ class StudyViewModel(
             focusAudioEngine.stop()
             _audioPlaying.value = false
         } else {
-            val started = startAudioWithAdaptive()
+            val settings = appSettings.value
+            val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
             _audioPlaying.value = started
         }
     }
@@ -734,24 +674,7 @@ class StudyViewModel(
 
     fun setAudioVolume(volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
-        val focus = _focusState.value
-        val settings = appSettings.value
-        val adaptive = AdaptiveSoundscapeCalculator.compute(
-            modeId = focus.mode.id,
-            isRunning = focus.isRunning,
-            totalSeconds = focus.totalSeconds,
-            remainingSeconds = focus.remainingSeconds,
-            elapsedSeconds = focus.elapsedSeconds,
-            baseVolume = clamped,
-            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
-            selectedTrackId = settings.selectedAudioTrackId
-        )
-        focusAudioEngine.updateAdaptiveParams(
-            volume = adaptive.effectiveVolume,
-            binauralCarrierHz = adaptive.binauralBand.carrierHz,
-            binauralBeatHz = adaptive.binauralHz.toDouble(),
-            binauralOverlayMix = adaptive.binauralMixLevel
-        )
+        focusAudioEngine.setVolume(clamped)
         viewModelScope.launch {
             themePreferencesStore.updateAudioVolume(clamped)
         }
@@ -760,12 +683,6 @@ class StudyViewModel(
     fun setAutoPlayAudioWithFocus(enabled: Boolean) {
         viewModelScope.launch {
             themePreferencesStore.updateAutoPlayAudioWithFocus(enabled)
-        }
-    }
-
-    fun setAdaptiveSoundscapesEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            themePreferencesStore.updateAdaptiveSoundscapesEnabled(enabled)
         }
     }
 
@@ -1396,7 +1313,7 @@ class StudyViewModel(
         )
         val settings = appSettings.value
         if (settings.autoPlayAudioWithFocus && !_audioPlaying.value) {
-            val started = startAudioWithAdaptive(settings.selectedAudioTrackId)
+            val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
             _audioPlaying.value = started
         }
         startFocusTimerLoop(courses)
@@ -1423,7 +1340,7 @@ class StudyViewModel(
         } else {
             _focusState.value = current.copy(isRunning = true)
             if (settings.autoPlayAudioWithFocus && !_audioPlaying.value) {
-                val started = startAudioWithAdaptive(settings.selectedAudioTrackId)
+                val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
                 _audioPlaying.value = started
             }
             startFocusTimerLoop(courses)

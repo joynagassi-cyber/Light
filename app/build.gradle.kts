@@ -123,6 +123,8 @@ dependencies {
   robolectricDeps16("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.haze)
+  implementation(libs.stream.chat.android.compose)
+  implementation(libs.stream.chat.android.ai.compose)
   implementation(libs.koog.agents)
   implementation(libs.commonmark)
   implementation(platform(libs.firebase.bom))

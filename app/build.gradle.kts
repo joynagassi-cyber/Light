@@ -94,7 +94,33 @@ if (useReleaseInputs && file("google-services.json").isFile) {
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
+// Robolectric downloads its android-all-instrumented jars at TEST RUNTIME from Maven Central.
+// On GitHub-hosted runners that access is flaky and intermittently fails a whole burst of
+// Robolectric classes with `classMethod FAILED`. Pin the SDKs we use as an offline dependency,
+// populated by syncRobolectricDeps, so tests never hit the network.
+// Versions pinned to Robolectric 4.16.1 (PREINSTRUMENTED_VERSION=7); see DefaultSdkProvider.java.
+// NOTE: same module, different versions in ONE configuration collapse to the HIGHEST version
+// (conflict resolution). Keep one configuration per SDK.
+val robolectricDeps14 by configurations.creating {
+  isTransitive = false
+  isCanBeResolved = true
+  isCanBeConsumed = false
+}
+val robolectricDeps15 by configurations.creating {
+  isTransitive = false
+  isCanBeResolved = true
+  isCanBeConsumed = false
+}
+val robolectricDeps16 by configurations.creating {
+  isTransitive = false
+  isCanBeResolved = true
+  isCanBeConsumed = false
+}
+
 dependencies {
+  robolectricDeps14("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+  robolectricDeps15("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+  robolectricDeps16("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.haze)
   implementation(libs.stream.chat.android.compose)
@@ -160,7 +186,18 @@ dependencies {
   // "ksp"(libs.moshi.kotlin.codegen)
 }
 
+val syncRobolectricDeps by tasks.registering(Copy::class) {
+  from(robolectricDeps14, robolectricDeps15, robolectricDeps16)
+  into(layout.buildDirectory.dir("robolectric-deps"))
+}
+
 tasks.withType<Test> {
+  dependsOn(syncRobolectricDeps)
+  systemProperty("robolectric.offline", "true")
+  systemProperty(
+    "robolectric.dependency.dir",
+    layout.buildDirectory.dir("robolectric-deps").get().asFile.absolutePath
+  )
   timeout.set(Duration.ofMinutes(2))
   testLogging {
     events("passed", "failed", "skipped")

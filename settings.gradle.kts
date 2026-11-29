@@ -9,6 +9,10 @@ pluginManagement {
         includeGroupByRegex("com\\.google(\\..*)?")
       }
     }
+    maven {
+      name = "MavenCentralGoogleMirror"
+      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+    }
     mavenCentral()
     gradlePluginPortal {
       content { excludeGroupByRegex("org\\.apache(\\..*)?") }
@@ -29,6 +33,10 @@ dependencyResolutionManagement {
         includeGroupByRegex("android\\.arch(\\..*)?")
         includeGroupByRegex("com\\.google(\\..*)?")
       }
+    }
+    maven {
+      name = "MavenCentralGoogleMirror"
+      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
     }
     mavenCentral()
     maven("https://stream-io-repo.com")

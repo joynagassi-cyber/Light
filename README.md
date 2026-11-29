@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.1.0-6366F1?style=flat-square" alt="Version 1.1.0" />
+  <img src="https://img.shields.io/badge/Version-1.2.0-6366F1?style=flat-square" alt="Version 1.2.0" />
   <img src="https://img.shields.io/badge/Android-API%2026%2B%20(target%2035)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android API 26+" />
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose%20%C2%B7%20Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square" alt="Java 17" />

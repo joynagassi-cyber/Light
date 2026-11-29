@@ -161,7 +161,11 @@ dependencies {
 }
 
 tasks.withType<Test> {
-  timeout.set(Duration.ofMinutes(2))
+  // CI Robolectric suites load an android-all sandbox per class and are slow/hungry on
+  // GitHub-hosted runners. The previous 2-minute timeout and the default 512m test heap
+  // correlated with intermittent `classMethod FAILED` bursts killing 5-10 unrelated classes.
+  timeout.set(Duration.ofMinutes(10))
+  maxHeapSize = "2g"
   testLogging {
     events("passed", "failed", "skipped")
   }

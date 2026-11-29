@@ -99,16 +99,28 @@ if (useReleaseInputs && file("google-services.json").isFile) {
 // Robolectric classes with `classMethod FAILED`. Pin the SDKs we use as an offline dependency,
 // populated by syncRobolectricDeps, so tests never hit the network.
 // Versions pinned to Robolectric 4.16.1 (PREINSTRUMENTED_VERSION=7); see DefaultSdkProvider.java.
-val robolectricDeps by configurations.creating {
+// NOTE: same module, different versions in ONE configuration collapse to the HIGHEST version
+// (conflict resolution). Keep one configuration per SDK.
+val robolectricDeps14 by configurations.creating {
+  isTransitive = false
+  isCanBeResolved = true
+  isCanBeConsumed = false
+}
+val robolectricDeps15 by configurations.creating {
+  isTransitive = false
+  isCanBeResolved = true
+  isCanBeConsumed = false
+}
+val robolectricDeps16 by configurations.creating {
   isTransitive = false
   isCanBeResolved = true
   isCanBeConsumed = false
 }
 
 dependencies {
-  robolectricDeps("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-  robolectricDeps("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
-  robolectricDeps("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
+  robolectricDeps14("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+  robolectricDeps15("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+  robolectricDeps16("org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.haze)
   implementation(libs.stream.chat.android.compose)
@@ -175,7 +187,7 @@ dependencies {
 }
 
 val syncRobolectricDeps by tasks.registering(Copy::class) {
-  from(robolectricDeps)
+  from(robolectricDeps14, robolectricDeps15, robolectricDeps16)
   into(layout.buildDirectory.dir("robolectric-deps"))
 }
 

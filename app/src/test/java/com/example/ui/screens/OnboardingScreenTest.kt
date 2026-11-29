@@ -42,9 +42,10 @@ class OnboardingScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("onboarding_name_input").assertIsDisplayed()
-        compose.onNodeWithTag("onboarding_age_input").assertIsDisplayed()
-        compose.onNodeWithTag("onboarding_next_button")
+        compose.onNodeWithTag("onboarding_age_input")
             .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithTag("onboarding_next_button")
             .assertIsDisplayed()
             .assertWidthIsAtLeast(LightTouchTarget.minimum)
             .assertHeightIsAtLeast(LightTouchTarget.minimum)
@@ -77,25 +78,24 @@ class OnboardingScreenTest {
 
         // Step 0: enter name and advance
         compose.onNodeWithTag("onboarding_name_input").performTextReplacement("Lina")
-        compose.onNodeWithTag("onboarding_next_button").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding_next_button").performClick()
         compose.waitForIdle()
 
         // Step 1: profession picker rendered; default is STUDENT and can advance
         compose.onNodeWithTag("onboarding_profession_student").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("onboarding_next_button").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding_next_button").performClick()
         compose.waitForIdle()
 
         // Step 2: design studio step advances with default gradient
-        compose.onNodeWithTag("onboarding_next_button").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding_next_button").performClick()
         compose.waitForIdle()
 
         // Step 3: habits step advances with defaults
-        compose.onNodeWithTag("onboarding_next_button").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding_next_button").performClick()
         compose.waitForIdle()
 
         // Step 4: notifications step — the finish CTA is the tagged finish button
         compose.onNodeWithTag("onboarding_finish_button")
-            .performScrollTo()
             .assertIsDisplayed()
             .assertWidthIsAtLeast(LightTouchTarget.minimum)
             .assertHeightIsAtLeast(LightTouchTarget.minimum)

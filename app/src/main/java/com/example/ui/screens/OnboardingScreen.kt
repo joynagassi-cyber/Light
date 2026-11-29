@@ -633,6 +633,7 @@ private fun OnboardingIllustration(
             .clip(RoundedCornerShape(28.dp))
             .background(accent.copy(alpha = 0.075f))
     ) {
+        val onPrimary = MaterialTheme.colorScheme.onPrimary
         Canvas(Modifier.matchParentSize()) {
             drawCircle(
                 color = accent.copy(alpha = 0.11f),
@@ -640,7 +641,7 @@ private fun OnboardingIllustration(
                 center = Offset(size.width * 0.11f, size.height * 0.98f)
             )
             drawCircle(
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
+                color = onPrimary.copy(alpha = 0.72f),
                 radius = size.minDimension * 0.23f,
                 center = Offset(size.width * 0.91f, size.height * 0.12f)
             )

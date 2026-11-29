@@ -41,23 +41,20 @@ jobs:
           awk '/^e: .*\.kt:/ || /^> Could not / { printf "::error::%s\n", substr($0, 1, 600); if (++n >= 10) exit }' "$RUNNER_TEMP/light-gradle.log"
           # Temporary diagnostic: surface failure messages so they are visible even when CI artifacts are unreachable.
           python3 - <<'PY'
-          import glob, os, xml.etree.ElementTree as ET
+          import glob, os
+          import xml.etree.ElementTree as ET
           total = 0
-          printed = 0
           for root in ('app/build/test-results', '.'):
+
               for path in glob.glob(f'{root}/**/TEST-*.xml', recursive=True):
                   for tc in ET.parse(path).iter('testcase'):
-                      fail = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
-                      if fail is not None:
+                      if tc.find('failure') is not None or tc.find('error') is not None:
                           total += 1
-                          msg = ' | '.join((fail.get('message') or (fail.text or '')).strip().splitlines()[:2])
-                          print(f"::error::{tc.get('classname')} > {tc.get('name')} :: {msg[:550]}")
-                          printed += 1
-                          if printed >= 25:
-                              break
-          for line in os.popen('ls -la app/build/robolectric-deps 2>&1; echo ---; find app/build -name 'android-all*.jar' -exec ls -la {} \\; 2>/dev/null | head -8; echo ---; ls app/build 2>&1 | head -20').read().splitlines():
-              print(f"::notice::{line}")
-          print(f"::notice::failure xml messages: {total}")
+          print(f'::notice::failure xml messages: {total}')
+          for cmd in ('pwd', 'ls -la app/build/robolectric-deps 2>&1 || echo RJ_MISSING', 'find . -path ./.git -prune -o -type f -name "android-all-*.jar" -print 2>/dev/null', 'git status --porcelain | head -3'):
+              print(f'::notice::cmd `{cmd}`')
+              for line in os.popen(cmd).read().splitlines():
+                  print(f'::notice::{line}')
           PY
           exit 1
       - name: Upload test reports

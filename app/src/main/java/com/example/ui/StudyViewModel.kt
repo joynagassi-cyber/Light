@@ -5,6 +5,8 @@ import android.util.Log
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.AdaptiveSoundscapeCalculator
+import com.example.audio.BinauralBand
 import com.example.audio.FocusAudioCatalog
 import com.example.audio.FocusAudioEngine
 import com.example.audio.FocusAudioTrack
@@ -49,8 +51,12 @@ import com.example.data.repository.belongsTo
 import com.example.data.repository.AgentModelCatalogRepository
 import com.example.data.repository.AiPlannerRepository
 import com.example.data.repository.ImageGenerationRepository
+import com.example.a2ui.LightA2uiRuntime
+import com.example.data.repository.AcademicSearchRepository
+import com.example.data.repository.ComposioClient
 import com.example.data.repository.SearchRepository
 import com.example.data.repository.SearchResult
+import com.example.data.repository.WebPageFetcher
 import com.example.data.repository.StudyAgentToolExecutor
 import com.example.data.repository.StudyWorkspaceRepository
 import com.example.notifications.LightNotificationHelper
@@ -71,6 +77,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -111,7 +118,15 @@ data class FocusAudioUiState(
     val selectedTrack: FocusAudioTrack = FocusAudioCatalog.tracks.first(),
     val isPlaying: Boolean = false,
     val volume: Float = 0.65f,
-    val autoPlayWithTimer: Boolean = false
+    val autoPlayWithTimer: Boolean = false,
+    val adaptiveEnabled: Boolean = true,
+    val adaptiveIntensity: Float = 0.45f,
+    val effectiveVolume: Float = volume,
+    val binauralBand: BinauralBand = BinauralBand.ALPHA,
+    val binauralHz: Float = 10f,
+    val binauralMixLevel: Float = 0f,
+    val isDeepWorkPhase: Boolean = false,
+    val phaseLabel: String = "En attente · Volume atténué"
 )
 
 sealed interface AiPlanUiState {
@@ -135,7 +150,9 @@ class StudyViewModel(
     val isLocalMode: Boolean = false,
     private val agentThreadsStore: AgentThreadsStore? = null,
     private val searchRepository: SearchRepository = SearchRepository(),
-    private val imageGenerationRepository: ImageGenerationRepository = ImageGenerationRepository()
+    private val imageGenerationRepository: ImageGenerationRepository = ImageGenerationRepository(),
+    private val academicSearchRepository: AcademicSearchRepository = AcademicSearchRepository(),
+    private val composioClient: ComposioClient = ComposioClient()
 ) : ViewModel() {
 
     private var timerJob: Job? = null
@@ -338,17 +355,46 @@ class StudyViewModel(
     private val _audioPlaying = MutableStateFlow(false)
     val audioState: StateFlow<FocusAudioUiState> = combine(
         appSettings,
-        _audioPlaying
-    ) { settings, playing ->
+        _audioPlaying,
+        _focusState
+    ) { settings, playing, focus ->
+        val adaptive = AdaptiveSoundscapeCalculator.compute(
+            modeId = focus.mode.id,
+            isRunning = focus.isRunning,
+            totalSeconds = focus.totalSeconds,
+            remainingSeconds = focus.remainingSeconds,
+            elapsedSeconds = focus.elapsedSeconds,
+            baseVolume = settings.audioVolume,
+            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
+            selectedTrackId = settings.selectedAudioTrackId
+        )
         FocusAudioUiState(
             selectedTrack = FocusAudioCatalog.byId(settings.selectedAudioTrackId),
             isPlaying = playing,
             volume = settings.audioVolume,
-            autoPlayWithTimer = settings.autoPlayAudioWithFocus
+            autoPlayWithTimer = settings.autoPlayAudioWithFocus,
+            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
+            adaptiveIntensity = adaptive.intensity,
+            effectiveVolume = adaptive.effectiveVolume,
+            binauralBand = adaptive.binauralBand,
+            binauralHz = adaptive.binauralHz,
+            binauralMixLevel = adaptive.binauralMixLevel,
+            isDeepWorkPhase = adaptive.isDeepWorkPhase,
+            phaseLabel = adaptive.phaseLabel
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FocusAudioUiState())
 
     init {
+        viewModelScope.launch {
+            audioState.collect { audio ->
+                focusAudioEngine.updateAdaptiveParams(
+                    volume = audio.effectiveVolume,
+                    binauralCarrierHz = audio.binauralBand.carrierHz,
+                    binauralBeatHz = audio.binauralHz.toDouble(),
+                    binauralOverlayMix = audio.binauralMixLevel
+                )
+            }
+        }
         if (agentThreadsStore != null) {
             viewModelScope.launch {
                 val loaded = agentThreadsStore.loadThreads()
@@ -367,7 +413,7 @@ class StudyViewModel(
                         }
                         _activeAgentThreadId.value = first.id
                         _agentMessages.value = restoredMsgs
-                        aiAgentRepository.restoreConversation(restoredMsgs)
+                        restoreAgentConversation(restoredMsgs)
                     }
                 }
             }
@@ -387,7 +433,8 @@ class StudyViewModel(
         // Keep idle Pomodoro duration synced with DataStore preferences
         viewModelScope.launch {
             appSettings.collect { settings ->
-                focusAudioEngine.setVolume(settings.audioVolume)
+                // Le volume moteur est alimenté par le collect audioState (effectif adaptatif) ;
+                // on ne réécrase pas ici le volume adaptatif à chaque émission de préférences.
                 val state = _focusState.value
                 if (!state.isRunning && state.kind == FocusKind.POMODORO && state.remainingSeconds == state.totalSeconds) {
                     val mins = configuredMinutesFor(state.mode, settings)
@@ -490,7 +537,7 @@ class StudyViewModel(
                     profession = profession,
                     customProfession = customProfession
                 )
-                aiAgentRepository.resetConversation()
+                resetAgentConversation()
                 _bannerMessage.value = when {
                     isLocalMode -> "Profil adapté et sauvegardé sur l'appareil."
                     isOnline.value -> "Profil adapté et synchronisé dans le cloud."
@@ -602,7 +649,7 @@ class StudyViewModel(
                     )
                 }
 
-                aiAgentRepository.resetConversation()
+                resetAgentConversation()
                 val roleLabel = profession.labelFor(gender, customProfession)
                 val ready = if (gender == UserGender.FEMININE) "prête" else "prêt"
                 _agentMessages.value = listOf(
@@ -646,13 +693,35 @@ class StudyViewModel(
         }
     }
 
+    private fun startAudioWithAdaptive(trackId: String = appSettings.value.selectedAudioTrackId): Boolean {
+        val settings = appSettings.value
+        val focus = _focusState.value
+        val adaptive = AdaptiveSoundscapeCalculator.compute(
+            modeId = focus.mode.id,
+            isRunning = focus.isRunning,
+            totalSeconds = focus.totalSeconds,
+            remainingSeconds = focus.remainingSeconds,
+            elapsedSeconds = focus.elapsedSeconds,
+            baseVolume = settings.audioVolume,
+            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
+            selectedTrackId = trackId
+        )
+        return focusAudioEngine.start(
+            trackId = trackId,
+            volume = adaptive.effectiveVolume,
+            binauralCarrierHz = adaptive.binauralBand.carrierHz,
+            binauralBeatHz = adaptive.binauralHz.toDouble(),
+            binauralOverlayMix = adaptive.binauralMixLevel
+        )
+    }
+
     fun selectAudioTrack(trackId: String) {
         val track = FocusAudioCatalog.byId(trackId)
         viewModelScope.launch {
             themePreferencesStore.updateSelectedAudioTrack(track.id)
         }
         if (_audioPlaying.value) {
-            focusAudioEngine.start(track.id, appSettings.value.audioVolume)
+            startAudioWithAdaptive(track.id)
         }
     }
 
@@ -661,8 +730,7 @@ class StudyViewModel(
             focusAudioEngine.stop()
             _audioPlaying.value = false
         } else {
-            val settings = appSettings.value
-            val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
+            val started = startAudioWithAdaptive()
             _audioPlaying.value = started
         }
     }
@@ -674,7 +742,24 @@ class StudyViewModel(
 
     fun setAudioVolume(volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
-        focusAudioEngine.setVolume(clamped)
+        val focus = _focusState.value
+        val settings = appSettings.value
+        val adaptive = AdaptiveSoundscapeCalculator.compute(
+            modeId = focus.mode.id,
+            isRunning = focus.isRunning,
+            totalSeconds = focus.totalSeconds,
+            remainingSeconds = focus.remainingSeconds,
+            elapsedSeconds = focus.elapsedSeconds,
+            baseVolume = clamped,
+            adaptiveEnabled = settings.adaptiveSoundscapesEnabled,
+            selectedTrackId = settings.selectedAudioTrackId
+        )
+        focusAudioEngine.updateAdaptiveParams(
+            volume = adaptive.effectiveVolume,
+            binauralCarrierHz = adaptive.binauralBand.carrierHz,
+            binauralBeatHz = adaptive.binauralHz.toDouble(),
+            binauralOverlayMix = adaptive.binauralMixLevel
+        )
         viewModelScope.launch {
             themePreferencesStore.updateAudioVolume(clamped)
         }
@@ -683,6 +768,12 @@ class StudyViewModel(
     fun setAutoPlayAudioWithFocus(enabled: Boolean) {
         viewModelScope.launch {
             themePreferencesStore.updateAutoPlayAudioWithFocus(enabled)
+        }
+    }
+
+    fun setAdaptiveSoundscapesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferencesStore.updateAdaptiveSoundscapesEnabled(enabled)
         }
     }
 
@@ -1313,7 +1404,7 @@ class StudyViewModel(
         )
         val settings = appSettings.value
         if (settings.autoPlayAudioWithFocus && !_audioPlaying.value) {
-            val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
+            val started = startAudioWithAdaptive(settings.selectedAudioTrackId)
             _audioPlaying.value = started
         }
         startFocusTimerLoop(courses)
@@ -1340,7 +1431,7 @@ class StudyViewModel(
         } else {
             _focusState.value = current.copy(isRunning = true)
             if (settings.autoPlayAudioWithFocus && !_audioPlaying.value) {
-                val started = focusAudioEngine.start(settings.selectedAudioTrackId, settings.audioVolume)
+                val started = startAudioWithAdaptive()
                 _audioPlaying.value = started
             }
             startFocusTimerLoop(courses)
@@ -1475,6 +1566,17 @@ class StudyViewModel(
             actions = progress.tools, elapsedMillis = (SystemClock.elapsedRealtime() - progress.startedAtMillis).coerceAtLeast(0))
     }
 
+    /** Réinitialise l'agent ET le registre de surfaces A2UI (nouvelle discussion / restauration). */
+    private fun resetAgentConversation() {
+        aiAgentRepository.resetConversation()
+        LightA2uiRuntime.resetAll()
+    }
+
+    private fun restoreAgentConversation(messages: List<AgentChatMessage>) {
+        aiAgentRepository.restoreConversation(messages)
+        LightA2uiRuntime.resetAll()
+    }
+
     /** Public stop for the current agent turn (used by the conversation UI's stop button). */
     fun stopAgentTurn() = interruptAgentTurn()
 
@@ -1592,6 +1694,92 @@ class StudyViewModel(
                             "category" to JsonPrimitive(countdown.category)
                         )) })
                     ))
+                }
+
+                override suspend fun webSearch(query: String, maxResults: Int): JsonObject {
+                    if (!currentAgentSettings.searchEnabled || currentAgentSettings.searchProvider == "none") {
+                        return JsonObject(mapOf(
+                            "success" to JsonPrimitive(false),
+                            "error" to JsonPrimitive("Recherche web désactivée : activez-la dans Réglages → Recherche & Images (Tavily ou Exa + clé locale).")
+                        ))
+                    }
+                    val provider = currentAgentSettings.searchProvider
+                    val key = getSearchApiKey(provider)
+                    if (key.isNullOrBlank()) {
+                        return JsonObject(mapOf(
+                            "success" to JsonPrimitive(false),
+                            "error" to JsonPrimitive("Clé API $provider manquante : ajoutez-la dans Réglages → Recherche & Images.")
+                        ))
+                    }
+                    return try {
+                        val results = searchRepository.search(query, provider, key, maxResults)
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "provider" to JsonPrimitive(provider),
+                            "count" to JsonPrimitive(results.size),
+                            "results" to JsonArray(results.map { result ->
+                                JsonObject(mapOf(
+                                    "title" to JsonPrimitive(result.title),
+                                    "url" to JsonPrimitive(result.url),
+                                    "snippet" to JsonPrimitive(result.snippet),
+                                    "source" to JsonPrimitive(result.source)
+                                ))
+                            })
+                        ))
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.message ?: "Recherche web impossible.")))
+                    }
+                }
+
+                override suspend fun fetchPage(url: String): JsonObject = WebPageFetcher.fetchAsJson(url)
+
+                override suspend fun academicSearch(query: String, maxResults: Int): JsonObject =
+                    academicSearchRepository.searchAsJson(query, maxResults)
+
+                override suspend fun composioSearchTools(query: String, toolkit: String?): JsonObject {
+                    if (!currentAgentSettings.composioEnabled) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Connecteurs Composio désactivés : activez-les dans Réglages → Connecteurs (Composio).")))
+                    }
+                    val key = themePreferencesStore.readComposioApiKey()
+                    if (key.isNullOrBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : ajoutez-la dans Réglages → Connecteurs (Composio).")))
+                    }
+                    return try {
+                        val userId = themePreferencesStore.composioUserId()
+                        composioClient.searchTools(key, userId, listOfNotNull(toolkit, query).joinToString(" ").trim().take(300))
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.message ?: "Découverte Composio impossible.")))
+                    }
+                }
+
+                override suspend fun composioExecute(toolSlug: String, argumentsJson: String): JsonObject {
+                    if (!currentAgentSettings.composioEnabled) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Connecteurs Composio désactivés : activez-les dans Réglages → Connecteurs (Composio).")))
+                    }
+                    val toolkit = when {
+                        toolSlug.startsWith("NOTION_") -> "notion"
+                        toolSlug.startsWith("GOOGLESUPER_") -> "googlesuper"
+                        else -> return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Slug « $toolSlug » hors des connecteurs autorisés (préfixes : NOTION_, GOOGLESUPER_).")))
+                    }
+                    val toolkitEnabled = if (toolkit == "notion") currentAgentSettings.composioNotionEnabled else currentAgentSettings.composioGoogleSuperEnabled
+                    if (!toolkitEnabled) {
+                        val label = if (toolkit == "notion") "Notion" else "Google Super"
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Le connecteur $label n'est pas activé dans Réglages → Connecteurs (Composio).")))
+                    }
+                    val key = themePreferencesStore.readComposioApiKey()
+                    if (key.isNullOrBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante.")))
+                    }
+                    val accountId = if (toolkit == "notion") currentAgentSettings.composioNotionAccount else currentAgentSettings.composioGoogleSuperAccount
+                    val arguments = if (argumentsJson.isBlank()) JsonObject(emptyMap()) else runCatching {
+                        Json.parseToJsonElement(argumentsJson) as? JsonObject
+                    }.getOrNull() ?: return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("argumentsJson doit former un objet JSON.")))
+                    return try {
+                        val userId = themePreferencesStore.composioUserId()
+                        composioClient.executeTool(key, userId, toolSlug, arguments, accountId.ifBlank { null })
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.message ?: "Exécution Composio impossible.")))
+                    }
                 }
 
                 override suspend fun createTask(
@@ -1875,7 +2063,7 @@ class StudyViewModel(
 
     fun updateAgentCapabilities(capabilities: Set<String>) {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         viewModelScope.launch {
             themePreferencesStore.updateAgentCapabilities(capabilities)
         }
@@ -1892,7 +2080,7 @@ class StudyViewModel(
         clearApiKey: Boolean = false
     ) {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         viewModelScope.launch {
             themePreferencesStore.updateAgentPreferences(provider, baseUrl, model, reflection, capabilities, skills)
             if (clearApiKey) {
@@ -1901,7 +2089,7 @@ class StudyViewModel(
                 themePreferencesStore.saveAgentApiKey(provider, newApiKey)
             }
             _agentApiKeyConfigured.value = themePreferencesStore.hasAgentApiKey(provider)
-            aiAgentRepository.resetConversation()
+            resetAgentConversation()
         }
     }
 
@@ -1938,6 +2126,51 @@ class StudyViewModel(
         }
     }
 
+    fun updateAgentGrounding(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesStore.updateAgentGrounding(enabled) }
+    }
+
+    fun updateAgentKoogResearch(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesStore.updateAgentKoogResearch(enabled) }
+    }
+
+    private val _composioStatus = MutableStateFlow<String?>(null)
+    val composioStatus: StateFlow<String?> = _composioStatus.asStateFlow()
+
+    fun updateComposio(enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String? = null, clearKey: Boolean = false) {
+        viewModelScope.launch {
+            themePreferencesStore.updateComposioSettings(enabled, googleSuperEnabled, notionEnabled)
+            if (clearKey) themePreferencesStore.clearComposioApiKey()
+            else if (!apiKey.isNullOrBlank()) themePreferencesStore.saveComposioApiKey(apiKey)
+        }
+    }
+
+    /** Liste les comptes ACTIVE du user_id Composio et mémorise les identifiants par toolkit. */
+    fun refreshComposioConnections() {
+        viewModelScope.launch {
+            val key = themePreferencesStore.readComposioApiKey()
+            if (key.isNullOrBlank()) {
+                _composioStatus.value = "Ajoutez d'abord votre clé API Composio."
+                return@launch
+            }
+            _composioStatus.value = "Connexion à Composio…"
+            try {
+                val userId = themePreferencesStore.composioUserId()
+                val accounts = composioClient.listConnectedAccounts(key, userId)
+                val google = accounts.firstOrNull { it.toolkit.contains("googlesuper") }
+                val notion = accounts.firstOrNull { it.toolkit == "notion" }
+                themePreferencesStore.saveComposioAccount("googlesuper", google?.id)
+                themePreferencesStore.saveComposioAccount("notion", notion?.id)
+                _composioStatus.value = buildString {
+                    append("Google Super : ").append(google?.id?.let { "connecté (${it.take(12)}…)" } ?: "non connecté")
+                    append(" · Notion : ").append(notion?.id?.let { "connecté (${it.take(12)}…)" } ?: "non connecté")
+                }
+            } catch (e: Exception) {
+                _composioStatus.value = e.message ?: "Impossible de contacter Composio."
+            }
+        }
+    }
+
     fun updateImageSettings(provider: String, enabled: Boolean, size: String, apiKey: String? = null, clearKey: Boolean = false) {
         viewModelScope.launch {
             themePreferencesStore.updateImageSettings(provider, enabled, size)
@@ -1951,7 +2184,7 @@ class StudyViewModel(
 
     fun startNewAgentThread() {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         val currentThread = _agentThreads.value.firstOrNull { it.id == _activeAgentThreadId.value }
         if (currentThread != null && _agentMessages.value.none { it.isUser }) {
             val resetMsgs = listOf(welcomeAgentMessage())
@@ -1972,7 +2205,7 @@ class StudyViewModel(
         val restoredMsgs = target.messages.ifEmpty { listOf(welcomeAgentMessage()) }
         _activeAgentThreadId.value = target.id
         _agentMessages.value = restoredMsgs
-        aiAgentRepository.restoreConversation(restoredMsgs)
+        restoreAgentConversation(restoredMsgs)
     }
 
     fun deleteAgentThread(threadId: String) {
@@ -1986,7 +2219,7 @@ class StudyViewModel(
             _agentThreads.value = listOf(fresh)
             _activeAgentThreadId.value = fresh.id
             _agentMessages.value = fresh.messages
-            aiAgentRepository.resetConversation()
+            resetAgentConversation()
         } else {
             _agentThreads.value = remaining
             if (wasActive) {
@@ -1994,7 +2227,7 @@ class StudyViewModel(
                 val restoredMsgs = next.messages.ifEmpty { listOf(welcomeAgentMessage()) }
                 _activeAgentThreadId.value = next.id
                 _agentMessages.value = restoredMsgs
-                aiAgentRepository.restoreConversation(restoredMsgs)
+                restoreAgentConversation(restoredMsgs)
             }
         }
         persistThreads()
@@ -2002,7 +2235,7 @@ class StudyViewModel(
 
     fun clearAgentConversation() {
         interruptAgentTurn()
-        aiAgentRepository.resetConversation()
+        resetAgentConversation()
         val resetMsgs = listOf(welcomeAgentMessage())
         val activeId = _activeAgentThreadId.value
         val updated = _agentThreads.value.map { thread ->

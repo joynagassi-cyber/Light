@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AvTimer
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
@@ -151,6 +152,7 @@ fun SettingsScreen(
     onUpdateHapticsEnabled: (Boolean) -> Unit,
     onUpdateAutoLogStopwatch: (Boolean) -> Unit,
     onUpdateAutoPlayAudioWithFocus: (Boolean) -> Unit,
+    onUpdateAdaptiveSoundscapes: (Boolean) -> Unit = {},
     audioState: FocusAudioUiState = FocusAudioUiState(),
     onSelectAudioTrack: (FocusAudioTrack) -> Unit = {},
     onToggleAudioPlayPause: () -> Unit = {},
@@ -165,6 +167,11 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     onUpdateSearchSettings: (String, Boolean, String?, Boolean) -> Unit = { _, _, _, _ -> },
     onUpdateImageSettings: (String, Boolean, String, String?, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onUpdateAgentGrounding: (Boolean) -> Unit = {},
+    onUpdateAgentKoogResearch: (Boolean) -> Unit = {},
+    onUpdateComposio: (Boolean, Boolean, Boolean, String?, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onRefreshComposio: () -> Unit = {},
+    composioStatus: String? = null,
     onOpenNavigationLayout: (() -> Unit)? = null,
     onOpenCapabilities: (() -> Unit)? = null,
     onOpenProfile: (() -> Unit)? = null,
@@ -453,6 +460,16 @@ fun SettingsScreen(
                 SettingsInsetDivider()
 
                 SettingsToggleRow(
+                    icon = Icons.Outlined.GraphicEq,
+                    title = "Soundscape adaptatif",
+                    checked = appSettings.adaptiveSoundscapesEnabled,
+                    onCheckedChange = onUpdateAdaptiveSoundscapes,
+                    testTag = "settings_adaptive_soundscapes_switch"
+                )
+
+                SettingsInsetDivider()
+
+                SettingsToggleRow(
                     icon = Icons.Outlined.Vibration,
                     title = "Retours haptiques",
                     checked = appSettings.hapticsEnabled,
@@ -511,10 +528,24 @@ fun SettingsScreen(
                 SearchSettingsSection(settings = appSettings, onUpdateSearch = onUpdateSearchSettings)
                 SettingsInsetDivider()
                 ImageSettingsSection(settings = appSettings, onUpdateImage = onUpdateImageSettings)
+                SettingsInsetDivider()
+                GroundingSettingsSection(settings = appSettings, onUpdateGrounding = onUpdateAgentGrounding)
             }
         }
 
-        // Section 6 : Matières & Cloud
+        // Section 6 : Connecteurs (Composio)
+        item {
+            SettingsSectionBlock(title = "Connecteurs (Composio)") {
+                ComposioSettingsSection(
+                    settings = appSettings,
+                    status = composioStatus,
+                    onUpdateComposio = onUpdateComposio,
+                    onRefreshComposio = onRefreshComposio
+                )
+            }
+        }
+
+        // Section 7 : Matières & Cloud
         item {
             SettingsSectionBlock(title = "Matières & Cloud") {
                 SettingsNavigationRow(

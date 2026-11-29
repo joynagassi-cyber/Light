@@ -512,6 +512,7 @@ fun FocusCustomizationSheet(
     onToggleAudioPlayPause: () -> Unit,
     onAudioVolumeChange: (Float) -> Unit,
     onToggleAutoPlayAudio: (Boolean) -> Unit,
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit,
     onUpdateTimerDurations: (Int, Int, Int) -> Unit,
     onUpdateAutoLogStopwatch: (Boolean) -> Unit,
     onOpenFullSettings: () -> Unit,
@@ -622,6 +623,7 @@ fun FocusCustomizationSheet(
                         onTogglePlayPause = onToggleAudioPlayPause,
                         onVolumeChange = onAudioVolumeChange,
                         onToggleAutoPlay = onToggleAutoPlayAudio,
+                        onToggleAdaptiveSoundscapes = onToggleAdaptiveSoundscapes,
                         accentColor = focusTheme.accentColor,
                         softContainerColor = focusTheme.containerColor,
                         activeBrush = Brush.linearGradient(focusTheme.gradientColors)

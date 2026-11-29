@@ -124,6 +124,7 @@ fun FocusScreen(
     onSelectFocusProfile: (FocusProfile?) -> Unit = {},
     onOpenFocusProfiles: () -> Unit = {},
     onOpenSettings: () -> Unit,
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val focusTheme = focusThemeFor(appSettings.focusThemeId)
@@ -517,7 +518,11 @@ fun FocusScreen(
                                         )
                                     }
                                     Text(
-                                        text = audioState.selectedTrack.title,
+                                        text = if (audioState.binauralMixLevel > 0f) {
+                                            "${audioState.binauralBand.label} · ${audioState.binauralHz.toInt()} Hz"
+                                        } else {
+                                            audioState.selectedTrack.title
+                                        },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (audioState.isPlaying) focusTheme.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -1054,6 +1059,7 @@ fun FocusScreen(
             onToggleAudioPlayPause = onToggleAudioPlayPause,
             onAudioVolumeChange = onAudioVolumeChange,
             onToggleAutoPlayAudio = onToggleAutoPlayAudio,
+            onToggleAdaptiveSoundscapes = onToggleAdaptiveSoundscapes,
             onUpdateTimerDurations = onUpdateTimerDurations,
             onUpdateAutoLogStopwatch = onUpdateAutoLogStopwatch,
             onOpenFullSettings = onOpenSettings,
@@ -1084,6 +1090,7 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, focusThemeId: St
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = previous }
     }
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
     val seconds = if (focusState.kind == FocusKind.STOPWATCH) focusState.elapsedSeconds else focusState.remainingSeconds
     val progress = when {
         focusState.kind == FocusKind.STOPWATCH -> 1f
@@ -1119,11 +1126,11 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, focusThemeId: St
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
                 androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                     val stroke = 10.dp.toPx()
-                    drawCircle(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                    drawCircle(color = onPrimary.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
                     val sweep = if (focusState.kind == FocusKind.STOPWATCH) 270f else progress * 360f
                     val startAngle = if (isRunning) rotation - 90f else -90f
                     drawArc(
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = onPrimary,
                         startAngle = startAngle,
                         sweepAngle = sweep,
                         useCenter = false,
@@ -1131,7 +1138,7 @@ internal fun ImmersiveFocusSession(focusState: FocusTimerState, focusThemeId: St
                     )
                     if (isRunning) {
                         drawArc(
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.35f),
+                            color = onPrimary.copy(alpha = 0.35f),
                             startAngle = rotation + 120f,
                             sweepAngle = 40f,
                             useCenter = false,

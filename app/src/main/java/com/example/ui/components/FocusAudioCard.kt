@@ -77,6 +77,7 @@ fun FocusAudioCard(
     onTogglePlayPause: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onToggleAutoPlay: (Boolean) -> Unit,
+    onToggleAdaptiveSoundscapes: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     accentColor: Color? = null,
     softContainerColor: Color? = null,
@@ -276,6 +277,82 @@ fun FocusAudioCard(
                         )
                         Text(
                             text = track.subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Adaptive soundscape panel (binaural overlay + telemetry)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = softContainer.copy(alpha = 0.55f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("adaptive_soundscapes_panel")
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Soundscape adaptatif",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Suit votre rythme Focus (Deep Work → Gamma)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = audioState.adaptiveEnabled,
+                        onCheckedChange = onToggleAdaptiveSoundscapes,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = accent
+                        ),
+                        modifier = Modifier.testTag("audio_adaptive_soundscapes_switch")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (audioState.adaptiveEnabled) {
+                            "${audioState.binauralBand.label} · ${audioState.binauralHz.toInt()} Hz"
+                        } else {
+                            "Adaptatif désactivé"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (audioState.adaptiveEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("adaptive_soundscapes_telemetry")
+                    )
+                    if (audioState.adaptiveEnabled) {
+                        Text(
+                            text = audioState.phaseLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

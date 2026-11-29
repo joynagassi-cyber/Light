@@ -2,8 +2,12 @@ package com.example.data.repository
 
 import ai.koog.agents.core.agent.AIAgent
 import ai.koog.agents.core.agent.config.AIAgentConfig
+import ai.koog.agents.core.dsl.builder.node
 import ai.koog.agents.core.dsl.builder.strategy
+import ai.koog.agents.core.dsl.extension.HistoryCompressionStrategy
+import ai.koog.agents.core.dsl.extension.ReceivedToolResults
 import ai.koog.agents.core.dsl.extension.nodeExecuteTools
+import ai.koog.agents.core.dsl.extension.nodeLLMCompressHistory
 import ai.koog.agents.core.dsl.extension.nodeLLMRequestStreaming
 import ai.koog.agents.core.dsl.extension.nodeLLMSendToolResultsStreaming
 import ai.koog.agents.core.dsl.extension.onTextMessage
@@ -23,8 +27,10 @@ import ai.koog.prompt.executor.llms.MultiLLMPromptExecutor
 import ai.koog.prompt.llm.LLMCapability
 import ai.koog.prompt.llm.LLMProvider
 import ai.koog.prompt.llm.LLModel
+import ai.koog.prompt.message.Message
 import ai.koog.prompt.streaming.StreamFrame
 import ai.koog.prompt.streaming.toMessageResponse
+import com.example.data.model.AgentSkillCatalog
 import com.example.data.preferences.StudyAppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.toList
@@ -270,6 +276,52 @@ internal class LightKoogTools(
     )
 
     @Tool
+    @LLMDescription("Rechercher des publications scientifiques sur arXiv (titre, auteurs, année, lien). Sans clé.")
+    suspend fun academic_search(
+        @LLMDescription("Requête (sujet, mots-clés ou titre)")
+        query: String,
+        @LLMDescription("Nombre de résultats (1 à 8)")
+        maxResults: Int = 5,
+    ): String = delegate("academic_search", args("query" to text(query), "maxResults" to JsonPrimitive(maxResults.coerceIn(1, 8))))
+
+    @Tool
+    @LLMDescription("Rechercher sur le web via Tavily/Exa (nécessite l'activation dans Réglages et une clé locale). Retourne titre, url et extrait. La réponse cite toujours les sources.")
+    suspend fun web_search(
+        @LLMDescription("Requête de recherche")
+        query: String,
+        @LLMDescription("Nombre de résultats (1 à 8)")
+        maxResults: Int = 5,
+    ): String = delegate("web_search", args("query" to text(query), "maxResults" to JsonPrimitive(maxResults.coerceIn(1, 8))))
+
+    @Tool
+    @LLMDescription("Lire le texte d'une page web publique en https (extrait borné à 3500 caractères).")
+    suspend fun fetch_page(
+        @LLMDescription("URL https:// de la page à lire")
+        url: String,
+    ): String = delegate("fetch_page", args("url" to text(url)))
+
+    @Tool
+    @LLMDescription("Découvrir les outils Composio disponibles (Google Super, Notion) et leurs schémas. Sans effet de bord.")
+    suspend fun composio_search_tools(
+        @LLMDescription("Ce que vous voulez faire (ex. 'lire une page Notion')")
+        query: String,
+        @LLMDescription("Sous-ensemble : 'all', 'googlesuper' ou 'notion'")
+        toolkit: String = "all",
+    ): String = delegate("composio_search_tools", args("query" to text(query), "toolkit" to text(toolkit)))
+
+    @Tool
+    @LLMDescription("Exécuter un outil Composio (Google Super, Notion). Demande toujours une confirmation avant exécution.")
+    suspend fun composio_execute(
+        @LLMDescription("Slug de l'outil (ex. NOTION_SEARCH_NOTION_PAGE)")
+        toolSlug: String,
+        @LLMDescription("Arguments de l'outil, objet JSON sérialisé")
+        argumentsJson: String = "{}",
+    ): String = delegate("composio_execute", args(
+        "toolSlug" to JsonPrimitive(toolSlug.trim().uppercase().take(80)),
+        "argumentsJson" to JsonPrimitive(argumentsJson.ifBlank { "{}" }.take(4000)),
+    ))
+
+    @Tool
     @LLMDescription("Ajouter une échéance à la liste. Demande toujours une confirmation avant exécution.")
     suspend fun create_countdown(
         @LLMDescription("Nom de l'échéance (100 caractères maximum)")
@@ -300,6 +352,39 @@ private fun lightStreamingWithToolsStrategy() = strategy<String, String>("light_
     edge(nodeCallLLM forwardTo nodeFinish onTextMessage { true })
 }
 
+/**
+ * Variante « recherche approfondie » : mêmes nœuds de streaming, mais l'historique est
+ * compressé (TL;DR des messages anciens, jusqu'aux [COMPRESSION_KEEP_LAST] derniers conservés)
+ * dès qu'il dépasse [COMPRESSION_TRIGGER_MESSAGES]. Modélisée sur
+ * singleRunStrategyWithHistoryCompression (agents-core 1.3.0), en conservant le streaming.
+ * La compression ajoute un appel LLM supplémentaire lorsqu'elle se déclenche.
+ */
+private fun lightStreamingWithCompressionStrategy() = strategy<String, String>("light_streaming_loop_compressed") {
+    val nodeCallLLM by nodeLLMRequestStreaming().transform { it.toList().toMessageResponse() }
+    val nodeSendToolResults by nodeLLMSendToolResultsStreaming().transform { it.toList().toMessageResponse() }
+    val executeTools by nodeExecuteTools(parallel = false)
+    val compressHistory by nodeLLMCompressHistory<ReceivedToolResults>(
+        strategy = HistoryCompressionStrategy.FromLastNMessages(COMPRESSION_KEEP_LAST),
+    )
+    val nodeSendCompressedHistory by node<ReceivedToolResults, Message.Assistant> {
+        llm.writeSession { requestLLM() }
+    }
+
+    edge(nodeStart forwardTo nodeCallLLM)
+    edge(nodeCallLLM forwardTo executeTools onToolCalls { true })
+    edge(nodeCallLLM forwardTo nodeFinish onTextMessage { true })
+    edge(executeTools forwardTo compressHistory onCondition { llm.readSession { prompt.messages.size > COMPRESSION_TRIGGER_MESSAGES } })
+    edge(executeTools forwardTo nodeSendToolResults onCondition { llm.readSession { prompt.messages.size <= COMPRESSION_TRIGGER_MESSAGES } })
+    edge(compressHistory forwardTo nodeSendCompressedHistory)
+    edge(nodeSendCompressedHistory forwardTo nodeFinish onTextMessage { true })
+    edge(nodeSendCompressedHistory forwardTo executeTools onToolCalls { true })
+    edge(nodeSendToolResults forwardTo nodeFinish onTextMessage { true })
+    edge(nodeSendToolResults forwardTo executeTools onToolCalls { true })
+}
+
+private const val COMPRESSION_TRIGGER_MESSAGES = 20
+private const val COMPRESSION_KEEP_LAST = 12
+
 internal data class KoogTurnUsage(val inputTokens: Long?, val outputTokens: Long?)
 
 /**
@@ -316,6 +401,7 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     executedActions: MutableList<AgentActionLog>,
     onActivity: (AgentActivity) -> Unit,
     onTextUpdate: suspend (String) -> Unit,
+    skillKey: String? = null,
 ): Pair<String, KoogTurnUsage> {
     val root = settings.agentBaseUrl.trim().trimEnd('/')
     require(root.startsWith("https://", ignoreCase = true)) {
@@ -390,14 +476,15 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     var outputTokens = 0L
     var sawUsage = false
 
+    val isResearchTurn = skillKey == AgentSkillCatalog.DEEP_RESEARCH_SKILL_KEY
     val agent = AIAgent(
         promptExecutor = promptExecutor,
         agentConfig = AIAgentConfig(
             prompt = seededPrompt,
             model = model,
-            maxAgentIterations = MAX_TOOL_SEQUENCES,
+            maxAgentIterations = if (isResearchTurn) RESEARCH_TOOL_SEQUENCES else MAX_TOOL_SEQUENCES,
         ),
-        strategy = lightStreamingWithToolsStrategy(),
+        strategy = if (isResearchTurn) lightStreamingWithCompressionStrategy() else lightStreamingWithToolsStrategy(),
         toolRegistry = toolRegistry,
     ) {
         handleEvents {
@@ -452,6 +539,19 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     return finalAnswer to KoogTurnUsage(inputTokens.takeIf { sawUsage }, outputTokens.takeIf { sawUsage })
 }
 
+private val A2UI_FENCE = Regex("```a2ui[\\s\\S]*?(```|$)", RegexOption.IGNORE_CASE)
+
+/**
+ * Retire les blocs a2ui clôturés ou non de [text] avant de semer l'historique Koog.
+ * Sans cela, l'agent reverrait ses propres surfaces en bruit à chaque tour.
+ */
+internal fun stripA2uiFences(text: String): String =
+    text.replace(A2UI_FENCE, "\n")
+        .replace(Regex("[ \t]+"), " ")
+        .replace(Regex(" *\n *"), "\n")
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
+
 /** Keeps only plain-text user/assistant messages from provider history. */
 private fun compactPlainTextMessages(messages: List<JsonObject>): List<JsonObject> =
     messages.mapNotNull { message ->
@@ -459,6 +559,7 @@ private fun compactPlainTextMessages(messages: List<JsonObject>): List<JsonObjec
         val role = (message["role"] as? JsonPrimitive)?.contentOrNull
         if (role != "user" && role != "assistant") return@mapNotNull null
         val content = (message["content"] as? JsonPrimitive)?.contentOrNull
+            ?.let { stripA2uiFences(it) }
             ?.takeIf { it.isNotBlank() }
             ?.take(MAX_MESSAGE_CHARS)
             ?: return@mapNotNull null
@@ -468,4 +569,5 @@ private fun compactPlainTextMessages(messages: List<JsonObject>): List<JsonObjec
 private const val MAX_HISTORY_MESSAGES = 40
 private const val MAX_MESSAGE_CHARS = 8_000
 private const val MAX_TOOL_SEQUENCES = 20
+private const val RESEARCH_TOOL_SEQUENCES = 24
 private const val TAG = "KoogAgentEngine"

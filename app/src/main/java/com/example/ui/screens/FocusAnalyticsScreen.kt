@@ -847,6 +847,7 @@ fun FocusAnalyticsLineChart(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            val chartOnPrimary = MaterialTheme.colorScheme.onPrimary
             Canvas(
                 modifier = Modifier
                     .weight(1f)
@@ -963,7 +964,7 @@ fun FocusAnalyticsLineChart(
                     }
                     if (isSel || count <= 14 || points[idx].minutes > 0) {
                         drawCircle(
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = chartOnPrimary,
                             radius = if (isSel) 5.5.dp.toPx() else 3.2.dp.toPx(),
                             center = pt
                         )

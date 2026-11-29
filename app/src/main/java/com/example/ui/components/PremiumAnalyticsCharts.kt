@@ -944,6 +944,7 @@ fun WeekdayRadarAndBarsChart(
                     .height(212.dp),
                 contentAlignment = Alignment.Center
             ) {
+                val chartOnPrimary = MaterialTheme.colorScheme.onPrimary
                 Canvas(
                     modifier = Modifier
                         .size(196.dp)
@@ -1032,7 +1033,7 @@ fun WeekdayRadarAndBarsChart(
                         if (isSel) {
                             drawCircle(color = accent.copy(alpha = 0.22f), radius = 9.dp.toPx(), center = pt)
                         }
-                        drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = if (isSel) 5.dp.toPx() else 3.5.dp.toPx(), center = pt)
+                        drawCircle(color = chartOnPrimary, radius = if (isSel) 5.dp.toPx() else 3.5.dp.toPx(), center = pt)
                         drawCircle(color = accent, radius = if (isSel) 3.4.dp.toPx() else 2.2.dp.toPx(), center = pt)
                     }
                 }
@@ -1380,6 +1381,7 @@ fun MasteryFiveAxisRadarChart(
                 .height(208.dp),
             contentAlignment = Alignment.Center
         ) {
+            val chartOnPrimary = MaterialTheme.colorScheme.onPrimary
             Canvas(
                 modifier = Modifier
                     .size(196.dp)
@@ -1458,7 +1460,7 @@ fun MasteryFiveAxisRadarChart(
                     if (sel) {
                         drawCircle(color = axis.color.copy(alpha = 0.25f), radius = 10.dp.toPx(), center = pt)
                     }
-                    drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = if (sel) 5.5.dp.toPx() else 3.8.dp.toPx(), center = pt)
+                    drawCircle(color = chartOnPrimary, radius = if (sel) 5.5.dp.toPx() else 3.8.dp.toPx(), center = pt)
                     drawCircle(color = axis.color, radius = if (sel) 3.8.dp.toPx() else 2.5.dp.toPx(), center = pt)
                 }
             }
@@ -1572,6 +1574,7 @@ fun TaskVelocityGroupedChart(
             }
         }
 
+        val chartOnPrimary = MaterialTheme.colorScheme.onPrimary
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1657,7 +1660,7 @@ fun TaskVelocityGroupedChart(
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                 )
                 trendCoords.forEach { pt ->
-                    drawCircle(color = MaterialTheme.colorScheme.onPrimary, radius = 3.5.dp.toPx(), center = pt)
+                    drawCircle(color = chartOnPrimary, radius = 3.5.dp.toPx(), center = pt)
                     drawCircle(color = AppleAmber, radius = 2.2.dp.toPx(), center = pt)
                 }
             }

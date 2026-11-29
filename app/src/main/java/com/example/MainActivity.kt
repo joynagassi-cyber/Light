@@ -353,6 +353,7 @@ private fun AuthenticatedStudyShell(
 
     val selectedGradientId by viewModel.selectedGradientId.collectAsStateWithLifecycle()
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
+    val composioStatus by viewModel.composioStatus.collectAsStateWithLifecycle()
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val coursesState by viewModel.coursesState.collectAsStateWithLifecycle()
     val tasksState by viewModel.tasksState.collectAsStateWithLifecycle()
@@ -978,6 +979,7 @@ private fun AuthenticatedStudyShell(
                                     onToggleAudioPlayPause = viewModel::toggleAudioPlayback,
                                     onAudioVolumeChange = viewModel::setAudioVolume,
                                     onToggleAutoPlayAudio = viewModel::setAutoPlayAudioWithFocus,
+                                    onToggleAdaptiveSoundscapes = viewModel::setAdaptiveSoundscapesEnabled,
                                     onSelectFocusIllustration = viewModel::selectFocusIllustration,
                                     onSelectFocusTheme = viewModel::selectFocusTheme,
                                     onUpdateTimerDurations = viewModel::updateTimerDurations,
@@ -1450,6 +1452,7 @@ private fun AuthenticatedStudyShell(
                             onUpdateHapticsEnabled = viewModel::updateHapticsEnabled,
                             onUpdateAutoLogStopwatch = viewModel::updateAutoLogStopwatch,
                             onUpdateAutoPlayAudioWithFocus = viewModel::setAutoPlayAudioWithFocus,
+                            onUpdateAdaptiveSoundscapes = viewModel::setAdaptiveSoundscapesEnabled,
                             audioState = audioState,
                             onSelectAudioTrack = handleSelectAudioTrack,
                             onToggleAudioPlayPause = viewModel::toggleAudioPlayback,
@@ -1482,6 +1485,11 @@ private fun AuthenticatedStudyShell(
                             onClose = { showSettingsOverlay = false },
                             onUpdateSearchSettings = viewModel::updateSearchSettings,
                             onUpdateImageSettings = viewModel::updateImageSettings,
+                            onUpdateAgentGrounding = viewModel::updateAgentGrounding,
+                            onUpdateAgentKoogResearch = viewModel::updateAgentKoogResearch,
+                            onUpdateComposio = viewModel::updateComposio,
+                            onRefreshComposio = viewModel::refreshComposioConnections,
+                            composioStatus = composioStatus,
                             modifier = Modifier
                                 .widthIn(max = 760.dp)
                                 .fillMaxSize()

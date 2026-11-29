@@ -144,7 +144,7 @@ class LocalTestStudyRepository(
             userId = userId,
             displayName = safeName,
             email = email.ifBlank { "mode.test@local.light" },
-            major = "Génie Logiciel · 3ᵉ Année",
+            major = "",
             selectedGradientId = "aurore_lavande",
             dailyGoalTasks = 5L,
             streakDays = 1L,
@@ -159,124 +159,6 @@ class LocalTestStudyRepository(
             onboardingCompleted = false
         )
 
-        if (coursesFlow.value.isEmpty()) {
-            coursesFlow.value = listOf(
-                Course("gl301", userId, "GL-301", "Architecture Logicielle & Design Patterns", "Prof. Laurent", 0L, 1440L, 620L, 16.5, iconKey = "code"),
-                Course("gl302", userId, "GL-302", "Systèmes Distribués & Cloud", "Prof. Moreau", 1L, 1200L, 480L, 15.2, iconKey = "network"),
-                Course("gl303", userId, "GL-303", "Bases de Données Avancées & NoSQL", "Prof. Benali", 2L, 1080L, 540L, 17.0, iconKey = "database"),
-                Course("gl304", userId, "GL-304", "Algorithmique & Graphes", "Prof. Chen", 3L, 1320L, 710L, 16.0, iconKey = "math-symbols"),
-                Course("gl305", userId, "GL-305", "Génie des Exigences & DevOps CI/CD", "Prof. Dupuis", 4L, 960L, 350L, 15.8, iconKey = "sparkles"),
-                Course("gl306", userId, "GL-306", "Systèmes d'Exploitation & Concurrence", "Prof. Girard", 5L, 1200L, 420L, 14.8, iconKey = "device-laptop")
-            )
-        }
-
-        if (focusProfilesFlow.value.isEmpty()) {
-            focusProfilesFlow.value = listOf(
-                FocusProfile(
-                    id = "fp1",
-                    userId = userId,
-                    title = "Deep Code & Architecture",
-                    learningTopic = "Maîtriser Kotlin, Clean Architecture & Graphes",
-                    iconKey = "code",
-                    colorIndex = 0L,
-                    defaultMinutes = 45L,
-                    totalFocusMinutes = 50L
-                ),
-                FocusProfile(
-                    id = "fp2",
-                    userId = userId,
-                    title = "Apprentissage Libre",
-                    learningTopic = "Explorer un nouveau sujet à mon rythme",
-                    iconKey = "brain",
-                    colorIndex = 3L,
-                    defaultMinutes = 25L,
-                    totalFocusMinutes = 0L
-                )
-            )
-        }
-
-        if (tasksFlow.value.isEmpty()) {
-            tasksFlow.value = listOf(
-                StudyTask("t1", userId, "gl301", "Architecture Logicielle & Design Patterns", "Implémenter Observer & Strategy en Kotlin", "TP Clean Architecture + tests unitaires", today.toString(), "09:00", "high", TaskCategory.PROJECT.key, 50L, 0L, false, false, focusProfileId = "fp1", focusProfileTitle = "Deep Code & Architecture"),
-                StudyTask("t2", userId, "gl302", "Systèmes Distribués & Cloud", "Revoir Consensus Raft & horloges de Lamport", "Fiches de synthèse chapitre 4", today.toString(), "11:15", "high", TaskCategory.EXAM.key, 45L, 0L, false, false),
-                StudyTask("t3", userId, "gl304", "Algorithmique & Graphes", "Exercices Dijkstra & Bellman-Ford", "Série TD n°5 — complexité O(E log V)", today.toString(), "14:30", "medium", TaskCategory.ASSIGNMENT.key, 40L, 0L, true, false, focusProfileId = "fp1", focusProfileTitle = "Deep Code & Architecture"),
-                StudyTask("t4", userId, "gl303", "Bases de Données Avancées & NoSQL", "Modélisation agrégats & indexation", "Schéma multi-tenant + règles sécurité", today.plusDays(1).toString(), "10:00", "medium", TaskCategory.PROJECT.key, 45L, 0L, false, false),
-                StudyTask("t5", userId, "gl305", "Génie des Exigences & DevOps CI/CD", "Configurer pipeline GitHub Actions & lint", "Projet intégrateur S5", today.plusDays(2).toString(), "16:00", "low", TaskCategory.ASSIGNMENT.key, 30L, 0L, false, false)
-            )
-        }
-
-        if (sessionsFlow.value.isEmpty()) {
-            sessionsFlow.value = listOf(
-                FocusSession("s1", userId, "gl304", "Algorithmique & Graphes", "Exercices Dijkstra & Bellman-Ford", 50L, "deep_code", today.minusDays(2).toString(), focusProfileId = "fp1", focusProfileTitle = "Deep Code & Architecture", taskId = "t3"),
-                FocusSession("s2", userId, "gl301", "Architecture Logicielle & Design Patterns", "Diagrammes UML & SOLID", 25L, "pomodoro", today.minusDays(1).toString()),
-                FocusSession("s3", userId, "gl303", "Bases de Données Avancées & NoSQL", "Requêtes d'agrégation & transactions", 50L, "deep_code", today.toString())
-            )
-        }
-
-        if (habitsFlow.value.isEmpty()) {
-            habitsFlow.value = listOf(
-                StudyHabit(
-                    id = "h1",
-                    userId = userId,
-                    title = "Levé tôt",
-                    subtitle = "Levez-vous et soyez incroyable",
-                    category = HabitCategory.HEALTH.key,
-                    iconKey = "sun",
-                    colorIndex = 2L,
-                    streakDays = 2L,
-                    completedDates = listOf(today.minusDays(2).toString(), today.minusDays(1).toString())
-                ),
-                StudyHabit(
-                    id = "h2",
-                    userId = userId,
-                    title = "Prendre soin de ses yeux",
-                    subtitle = "Pause 20-20-20 loin des écrans",
-                    category = HabitCategory.HEALTH.key,
-                    iconKey = "eye",
-                    colorIndex = 3L,
-                    streakDays = 1L,
-                    completedDates = listOf(today.minusDays(1).toString())
-                ),
-                StudyHabit(
-                    id = "h3",
-                    userId = userId,
-                    title = "Apprendre de nouvelles choses",
-                    subtitle = "Petit nombre, grand résultat",
-                    category = HabitCategory.LIFE.key,
-                    iconKey = "book",
-                    colorIndex = 1L,
-                    streakDays = 3L,
-                    completedDates = listOf(
-                        today.minusDays(3).toString(),
-                        today.minusDays(2).toString(),
-                        today.minusDays(1).toString()
-                    )
-                )
-            )
-        }
-
-        if (countdownsFlow.value.isEmpty()) {
-            countdownsFlow.value = listOf(
-                StudyCountdown(
-                    id = "c1",
-                    userId = userId,
-                    title = "Partiel Systèmes Distribués",
-                    notes = "Consensus Raft, horloges logiques & gRPC",
-                    targetDateIso = today.plusDays(14).toString(),
-                    category = CountdownCategory.EXAM.key,
-                    colorIndex = 4L
-                ),
-                StudyCountdown(
-                    id = "c2",
-                    userId = userId,
-                    title = "Soutenance Projet",
-                    notes = "Démo Clean Architecture & couverture CI/CD",
-                    targetDateIso = today.plusDays(28).toString(),
-                    category = CountdownCategory.PROJECT.key,
-                    colorIndex = 0L
-                )
-            )
-        }
         persistToDisk()
     }
 
@@ -909,7 +791,9 @@ class LocalTestStudyRepository(
                 notificationsEnabled = localProfile.notificationsEnabled,
                 notificationFrequency = NotificationFrequency.fromKey(localProfile.notificationFrequency),
                 selectedHabits = emptyList(),
-                adaptModulesToProfession = coursesFlow.value.all { it.id in STARTER_COURSE_IDS }
+                // Only re-apply profession modules when local workspace carries starter-shaped courses;
+                // an empty workspace must not silently materialize modules the user declined.
+                adaptModulesToProfession = coursesFlow.value.isNotEmpty() && coursesFlow.value.all { it.id in STARTER_COURSE_IDS }
             )
             syncedAnything = true
         }
@@ -1221,7 +1105,7 @@ class LocalTestStudyRepository(
         userId = obj["userId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         displayName = obj["displayName"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         email = obj["email"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-        major = obj["major"]?.jsonPrimitive?.contentOrNull ?: "Génie Logiciel · 3ᵉ Année",
+        major = obj["major"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         selectedGradientId = obj["selectedGradientId"]?.jsonPrimitive?.contentOrNull ?: "aurore_lavande",
         dailyGoalTasks = obj["dailyGoalTasks"]?.jsonPrimitive?.longOrNull ?: 5L,
         streakDays = obj["streakDays"]?.jsonPrimitive?.longOrNull ?: 1L,

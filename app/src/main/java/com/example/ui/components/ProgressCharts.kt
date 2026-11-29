@@ -105,6 +105,7 @@ fun StudyTrendLineChart(
         val gridLineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
         val lineBrush = gradient.appBrush()
 
+        val chartOnPrimary = MaterialTheme.colorScheme.onPrimary
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -205,7 +206,7 @@ fun StudyTrendLineChart(
                     )
                 }
                 drawCircle(
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = chartOnPrimary,
                     radius = if (isSelected) 5.5.dp.toPx() else 3.5.dp.toPx(),
                     center = pt
                 )

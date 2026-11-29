@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AvTimer
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
@@ -151,6 +152,7 @@ fun SettingsScreen(
     onUpdateHapticsEnabled: (Boolean) -> Unit,
     onUpdateAutoLogStopwatch: (Boolean) -> Unit,
     onUpdateAutoPlayAudioWithFocus: (Boolean) -> Unit,
+    onUpdateAdaptiveSoundscapes: (Boolean) -> Unit = {},
     audioState: FocusAudioUiState = FocusAudioUiState(),
     onSelectAudioTrack: (FocusAudioTrack) -> Unit = {},
     onToggleAudioPlayPause: () -> Unit = {},
@@ -453,6 +455,16 @@ fun SettingsScreen(
                     checked = appSettings.autoPlayAudioWithFocus,
                     onCheckedChange = onUpdateAutoPlayAudioWithFocus,
                     testTag = "settings_audio_autoplay_switch"
+                )
+
+                SettingsInsetDivider()
+
+                SettingsToggleRow(
+                    icon = Icons.Outlined.GraphicEq,
+                    title = "Soundscape adaptatif",
+                    checked = appSettings.adaptiveSoundscapesEnabled,
+                    onCheckedChange = onUpdateAdaptiveSoundscapes,
+                    testTag = "settings_adaptive_soundscapes_switch"
                 )
 
                 SettingsInsetDivider()

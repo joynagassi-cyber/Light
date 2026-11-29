@@ -46,6 +46,7 @@ data class StudyAppSettings(
     val selectedAudioTrackId: String = "lofi_chill",
     val audioVolume: Float = 0.65f,
     val autoPlayAudioWithFocus: Boolean = false,
+    val adaptiveSoundscapesEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val notificationFrequency: String = "daily",
     val googleAuthPausedForTesting: Boolean = false,
@@ -101,6 +102,7 @@ class ThemePreferencesStore(private val context: Context) {
     private val selectedAudioTrackKey = stringPreferencesKey("selected_audio_track_id")
     private val audioVolumeKey = floatPreferencesKey("audio_volume")
     private val autoPlayAudioKey = booleanPreferencesKey("auto_play_audio_with_focus")
+    private val adaptiveSoundscapesKey = booleanPreferencesKey("adaptive_soundscapes_enabled")
     private val notificationsEnabledKey = booleanPreferencesKey("notifications_enabled")
     private val notificationFrequencyKey = stringPreferencesKey("notification_frequency")
     // Test mode removed — paused key kept for migration only, no longer used
@@ -157,6 +159,7 @@ class ThemePreferencesStore(private val context: Context) {
             selectedAudioTrackId = prefs[selectedAudioTrackKey] ?: "lofi_chill",
             audioVolume = (prefs[audioVolumeKey] ?: 0.65f).coerceIn(0f, 1f),
             autoPlayAudioWithFocus = prefs[autoPlayAudioKey] ?: false,
+            adaptiveSoundscapesEnabled = prefs[adaptiveSoundscapesKey] ?: true,
             notificationsEnabled = prefs[notificationsEnabledKey] ?: true,
             notificationFrequency = prefs[notificationFrequencyKey] ?: "daily",
             googleAuthPausedForTesting = false,
@@ -234,6 +237,12 @@ class ThemePreferencesStore(private val context: Context) {
     suspend fun updateAudioVolume(volume: Float) {
         context.lightDataStore.edit { prefs ->
             prefs[audioVolumeKey] = volume.coerceIn(0f, 1f)
+        }
+    }
+
+    suspend fun updateAdaptiveSoundscapesEnabled(enabled: Boolean) {
+        context.lightDataStore.edit { prefs ->
+            prefs[adaptiveSoundscapesKey] = enabled
         }
     }
 

@@ -55,9 +55,8 @@ jobs:
                           printed += 1
                           if printed >= 25:
                               break
-          if total == 0:
-              for line in os.popen('find app/build -name "TEST-*.xml" 2>/dev/null | head -5; find app/build -type d -name testDebugUnitTest 2>/dev/null | head -3').read().splitlines():
-                  print(f"::notice::report-path: {line}")
+          for line in os.popen('ls -la app/build/robolectric-deps 2>&1; echo ---; find app/build -name 'android-all*.jar' -exec ls -la {} \\; 2>/dev/null | head -8; echo ---; ls app/build 2>&1 | head -20').read().splitlines():
+              print(f"::notice::{line}")
           print(f"::notice::failure xml messages: {total}")
           PY
           exit 1

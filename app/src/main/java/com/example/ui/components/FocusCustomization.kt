@@ -172,16 +172,6 @@ val focusThemes: List<FocusThemeStyle> = listOf(
         trackColor = Color(0xFFD8E2F2)
     ),
     FocusThemeStyle(
-        id = "premium",
-        title = "Premium Neomorphic",
-        subtitle = "Élégance serein — plein écran",
-        imageRes = R.drawable.focus_bg_premium,
-        gradientColors = listOf(Color(0xFFF4F1EA), Color(0xFFEAE6DC), Color(0xFFF0512B)),
-        accentColor = Color(0xFFF0512B),
-        containerColor = Color(0xFFFDE9E3),
-        trackColor = Color(0xFFF4F1EA)
-    ),
-    FocusThemeStyle(
         id = "growth",
         title = "Pousse & progrès",
         subtitle = "Crois à ton rythme",
@@ -427,7 +417,7 @@ fun FocusVisualCustomizationPicker(
                         if (selected) focusTheme.accentColor else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
-                        .width(86.dp)
+                        .width(88.dp)
                         .testTag("focus_illustration_${option.id}")
                 ) {
                     Column(
@@ -439,7 +429,7 @@ fun FocusVisualCustomizationPicker(
                             painter = painterResource(option.imageRes),
                             contentDescription = option.title,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier.size(44.dp)
                         )
                         Text(
                             text = option.title,
@@ -454,7 +444,7 @@ fun FocusVisualCustomizationPicker(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             text = "Décor de concentration",
             style = MaterialTheme.typography.labelLarge,
@@ -483,7 +473,7 @@ fun FocusVisualCustomizationPicker(
                         .testTag("focus_theme_${theme.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -544,7 +534,7 @@ fun FocusCustomizationSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
                 .testTag("focus_customization_sheet"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -647,7 +637,7 @@ fun FocusCustomizationSheet(
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             FocusSheetStepperRow(
                                 label = "Pomodoro standard",
@@ -717,7 +707,7 @@ fun FocusCustomizationSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                     Text(
                                         text = "Enregistrer le chronomètre",
                                         style = MaterialTheme.typography.bodyMedium,
@@ -733,7 +723,7 @@ fun FocusCustomizationSheet(
                                     checked = appSettings.autoLogStopwatch,
                                     onCheckedChange = onUpdateAutoLogStopwatch,
                                     colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
+                                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                                         checkedTrackColor = focusTheme.accentColor
                                     )
                                 )
@@ -745,7 +735,7 @@ fun FocusCustomizationSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
                     onClick = {
@@ -759,7 +749,7 @@ fun FocusCustomizationSheet(
                         .testTag("focus_sheet_open_settings")
                 ) {
                     Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text("Tous les paramètres", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Button(
@@ -767,7 +757,7 @@ fun FocusCustomizationSheet(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = focusTheme.accentColor,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .height(48.dp)

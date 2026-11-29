@@ -123,7 +123,7 @@ fun CatalogColorPicker(
 ) {
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CatalogIconPalette.forEachIndexed { index, color ->
@@ -137,7 +137,7 @@ fun CatalogColorPicker(
                     if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(36.dp)
                     .semantics { contentDescription = "Couleur ${index + 1}" }
             ) { }
         }
@@ -241,7 +241,7 @@ fun CatalogIconPickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.82f)
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 20.dp)
         ) {
             Text("Choisir une icône", style = MaterialTheme.typography.titleLarge)
             Text(
@@ -260,7 +260,7 @@ fun CatalogIconPickerSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp)
+                    .padding(vertical = 12.dp)
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -275,7 +275,7 @@ fun CatalogIconPickerSheet(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 74.dp),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(bottom = 22.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -300,7 +300,7 @@ fun CatalogIconPickerSheet(
                                 iconKey = option.key,
                                 contentDescription = null,
                                 tint = if (selected) selectedColor else catalogIconColor(option.key.hashCode().toLong().absoluteValue),
-                                modifier = Modifier.size(23.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(

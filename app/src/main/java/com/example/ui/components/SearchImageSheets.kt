@@ -57,7 +57,7 @@ fun SearchAgentSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Rechercher sur le web", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (!enabled) {
@@ -91,9 +91,9 @@ fun SearchAgentSheet(
                     enabled = enabled && query.trim().length >= 2 && !loading,
                     modifier = Modifier.testTag("search_execute_button")
                 ) {
-                    if (loading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                    if (loading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     else Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
                     Text(if (loading) "Recherche..." else "Rechercher")
                 }
                 TextButton(onClick = onClear, modifier = Modifier.testTag("search_clear_button")) { Text("Effacer") }
@@ -111,7 +111,7 @@ fun SearchAgentSheet(
                             border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth().testTag("search_result_${r.url.hashCode()}")
                         ) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(r.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(r.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (r.snippet.isNotBlank()) Text(r.snippet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -148,7 +148,7 @@ fun ImageAgentSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Générer une image", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (!enabled) {
@@ -179,7 +179,7 @@ fun ImageAgentSheet(
             )
             if (folders.isNotEmpty()) {
                 Text("Dossier de destination", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = folderId == "", onClick = { onFolderChange("") }, label = { Text("Sans dossier") })
                     folders.take(5).forEach { f ->
                         FilterChip(selected = folderId == f.id, onClick = { onFolderChange(f.id) }, label = { Text(f.name) }, modifier = Modifier.testTag("image_folder_${f.id}"))
@@ -196,7 +196,7 @@ fun ImageAgentSheet(
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth().testTag("image_generate_button")
             ) {
-                if (generating) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                if (generating) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                 androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
                 Text(if (generating) "Génération..." else "Générer et enregistrer")

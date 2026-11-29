@@ -56,7 +56,7 @@ internal fun AgentMessageDocumentCard(text: String, streaming: Boolean, onOpen: 
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth().testTag("agent_message_document")
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), modifier = Modifier.padding(0.dp)) {
                 Icon(Icons.Rounded.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(8.dp).size(20.dp))
             }
@@ -119,7 +119,7 @@ internal fun AgentMessageDocumentReader(message: AgentChatMessage, onClose: () -
                 }
             }
             if (writing) Text("Enregistrement…", style = MaterialTheme.typography.bodySmall) else feedback?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                 TextButton(enabled = !writing, onClick = onClose) { Text("Fermer") }
                 androidx.compose.material3.Button(enabled = !writing, onClick = {
                     try { saveFile.launch("message-light.md") } catch (_: ActivityNotFoundException) { feedback = "Aucun sélecteur de fichiers n’est disponible." }

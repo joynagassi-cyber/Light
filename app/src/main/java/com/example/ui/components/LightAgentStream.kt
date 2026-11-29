@@ -282,8 +282,8 @@ internal class LightAgentComponentFactory(
                     onClick = { onSaveToLibrary.invoke(light) },
                     modifier = Modifier.testTag("save_to_library_${light.id}"),
                 ) {
-                    Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(14.dp))
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                    Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
                     Text("Enregistrer dans la bibliothèque", style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -319,8 +319,8 @@ internal fun AgentPlanPreviewCard(plan: AgentPlanPreview) {
             plan.items.forEachIndexed { index, item ->
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             "${index + 1}. ${item.title}",

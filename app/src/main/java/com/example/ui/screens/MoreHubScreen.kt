@@ -240,7 +240,7 @@ fun MoreHubScreen(
                                 imageVector = row.icon,
                                 contentDescription = null,
                                 tint = row.color,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
@@ -278,7 +278,7 @@ fun MoreHubScreen(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = "Ouvrir ${row.page.title}",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     if (idx < indexedPages.lastIndex) {

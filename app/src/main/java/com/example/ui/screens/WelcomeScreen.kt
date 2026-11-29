@@ -62,7 +62,7 @@ fun WelcomeScreen(
                         modifier = Modifier
                             .size(120.dp)
                             .clip(RoundedCornerShape(28.dp))
-                            .background(Color.White.copy(alpha = 0.92f)),
+                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f)),
                         contentAlignment = Alignment.Center
                     ) {
                         LightBrandMark(size = 96.dp)
@@ -83,7 +83,7 @@ fun WelcomeScreen(
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     Image(
-                        painter = painterResource(id = R.drawable.focus_bg_premium),
+                        painter = painterResource(id = R.drawable.focus_bg_zen_lake),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -110,7 +110,7 @@ fun WelcomeScreen(
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = gradient.accentColor,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

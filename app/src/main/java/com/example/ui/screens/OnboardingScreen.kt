@@ -319,7 +319,7 @@ fun OnboardingScreen(
                         Surface(
                             onClick = { if (step > 0) step-- else onSkip() },
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.90f),
                             border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier
                                 .size(48.dp)
@@ -347,15 +347,15 @@ fun OnboardingScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { progressFraction },
                             modifier = Modifier
                                 .fillMaxWidth(0.7f)
-                                .height(6.dp)
+                                .height(8.dp)
                                 .clip(CircleShape),
                             color = gradient.accentColor,
-                            trackColor = Color.White.copy(alpha = 0.55f),
+                            trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.55f),
                             strokeCap = StrokeCap.Round
                         )
                     }
@@ -565,7 +565,7 @@ fun OnboardingScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 14.dp)
+                        .padding(vertical = 16.dp)
                 ) {
                     val isLast = step == totalSteps - 1
                     Button(
@@ -576,11 +576,11 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = gradient.accentColor,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(56.dp)
                             .testTag(if (isLast) "onboarding_finish_button" else "onboarding_next_button")
                     ) {
                         Text(
@@ -592,7 +592,7 @@ fun OnboardingScreen(
                         Icon(
                             imageVector = if (isLast) Icons.Rounded.RocketLaunch else Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -640,7 +640,7 @@ private fun OnboardingIllustration(
                 center = Offset(size.width * 0.11f, size.height * 0.98f)
             )
             drawCircle(
-                color = Color.White.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
                 radius = size.minDimension * 0.23f,
                 center = Offset(size.width * 0.91f, size.height * 0.12f)
             )
@@ -669,14 +669,14 @@ private fun OnboardingIllustration(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .clip(RoundedCornerShape(11.dp))
                             .background(accent.copy(alpha = 0.13f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(pageIcon, contentDescription = null, tint = accent, modifier = Modifier.size(19.dp))
+                        Icon(pageIcon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = pageTitle,
@@ -692,12 +692,12 @@ private fun OnboardingIllustration(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                 }
 
                 when (page) {
                     0 -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = CircleShape, color = accent.copy(alpha = 0.13f), modifier = Modifier.size(35.dp)) {
+                        Surface(shape = CircleShape, color = accent.copy(alpha = 0.13f), modifier = Modifier.size(36.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = displayName.trim().firstOrNull()?.uppercase() ?: "✦",
@@ -706,19 +706,19 @@ private fun OnboardingIllustration(
                                 )
                             }
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column {
                             Text(displayName.ifBlank { "Votre prénom" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text("Un profil pensé pour vous", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    1 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    1 -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(profession, style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
                         MiniScheduleLine("08:30", "Session de travail", accent, 0.74f)
                         MiniScheduleLine("10:00", "Pause & respiration", accent, 0.48f)
                     }
                     2 -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                             listOf(Color(0xFFFFAE63), Color(0xFFEC719F), accent, Color(0xFF61B8CE)).forEachIndexed { index, color ->
                                 Box(
                                     Modifier
@@ -733,7 +733,7 @@ private fun OnboardingIllustration(
                             Text("Aperçu en direct", style = MaterialTheme.typography.labelSmall, color = accent)
                         }
                     }
-                    3 -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    3 -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("$activeHabitsCount habitudes sélectionnées", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.SemiBold)
                         MiniHabitLine("Préparer ma journée", true, accent)
                         MiniHabitLine("Faire une pause", activeHabitsCount > 1, accent)
@@ -741,9 +741,9 @@ private fun OnboardingIllustration(
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(if (notificationsEnabled) accent.copy(alpha = 0.13f) else Color(0xFFF0EFF4)),
+                                .background(if (notificationsEnabled) accent.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -753,7 +753,7 @@ private fun OnboardingIllustration(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column {
                             Text(if (notificationsEnabled) "Rappel activé · 18:00" else "Rappels en pause", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                             Text("Votre rythme, vos règles", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -774,7 +774,7 @@ private fun MiniScheduleLine(time: String, label: String, accent: Color, progres
         Box(
             Modifier
                 .width((48 * progress).dp)
-                .height(5.dp)
+                .height(4.dp)
                 .clip(CircleShape)
                 .background(accent.copy(alpha = 0.64f))
         )
@@ -788,9 +788,9 @@ private fun MiniHabitLine(title: String, checked: Boolean, accent: Color) {
             imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = null,
             tint = if (checked) accent else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(8.dp))
         Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -819,7 +819,7 @@ private fun StepIdentityGenderAge(
         "Bienvenue${if (displayName.isNotBlank()) ", $displayName" else ""} ! Prêt à organiser votre quotidien ?"
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = "Faisons connaissance",
             style = MaterialTheme.typography.headlineMedium,
@@ -863,7 +863,7 @@ private fun StepIdentityGenderAge(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -886,7 +886,7 @@ private fun StepIdentityGenderAge(
                             .testTag("onboarding_gender_${gender.key}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
@@ -894,7 +894,7 @@ private fun StepIdentityGenderAge(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = if (selected) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -940,7 +940,7 @@ private fun StepIdentityGenderAge(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = ageInputText,
                         onValueChange = onAgeInput,
@@ -978,7 +978,7 @@ private fun StepIdentityGenderAge(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = birthYearInputText,
                         onValueChange = onBirthYearInput,
@@ -1089,7 +1089,7 @@ private fun StepProfessionAndGoals(
         )
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = "Votre activité principale",
             style = MaterialTheme.typography.headlineMedium,
@@ -1118,21 +1118,21 @@ private fun StepProfessionAndGoals(
                             .testTag("onboarding_profession_${prof.key}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(40.dp)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(if (isSelected) gradient.accentColor else Color.White),
+                                    .background(if (isSelected) gradient.accentColor else MaterialTheme.colorScheme.onPrimary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = null,
-                                    tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1154,7 +1154,7 @@ private fun StepProfessionAndGoals(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = gradient.accentColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -1162,7 +1162,7 @@ private fun StepProfessionAndGoals(
                 }
 
                 AnimatedVisibility(visible = selectedProfession == UserProfession.OTHER) {
-                    Column(modifier = Modifier.padding(top = 6.dp)) {
+                    Column(modifier = Modifier.padding(top = 8.dp)) {
                         OutlinedTextField(
                             value = customProfession,
                             onValueChange = onCustomProfessionChange,
@@ -1205,7 +1205,7 @@ private fun StepProfessionAndGoals(
                     .testTag("onboarding_major_input")
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1242,7 +1242,7 @@ private fun StepProfessionAndGoals(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         text = "Adapter les modules de départ",
                         style = MaterialTheme.typography.bodyMedium,
@@ -1258,7 +1258,7 @@ private fun StepProfessionAndGoals(
                     checked = adaptModulesToProfession,
                     onCheckedChange = onAdaptModulesChange,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                         checkedTrackColor = gradient.accentColor
                     )
                 )
@@ -1278,10 +1278,10 @@ private fun StepDesignStudio(
 ) {
     val gradient = LocalLightGradient.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -1290,7 +1290,7 @@ private fun StepDesignStudio(
                     .background(gradient.appBrush()),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Palette, contentDescription = null, tint = Color.White)
+                Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
             }
             Column {
                 Text(
@@ -1329,7 +1329,7 @@ private fun StepDesignStudio(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         text = "Signaux tactiles & transitions fluides",
                         style = MaterialTheme.typography.bodyMedium,
@@ -1345,20 +1345,20 @@ private fun StepDesignStudio(
                     checked = hapticsEnabled,
                     onCheckedChange = onToggleHaptics,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                         checkedTrackColor = gradient.accentColor
                     )
                 )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         text = "Musique Lo-Fi auto en Focus",
                         style = MaterialTheme.typography.bodyMedium,
@@ -1374,7 +1374,7 @@ private fun StepDesignStudio(
                     checked = autoPlayAudioWithFocus,
                     onCheckedChange = onToggleAutoAudio,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                         checkedTrackColor = gradient.accentColor
                     )
                 )
@@ -1398,10 +1398,10 @@ private fun StepHabitsActivation(
     val gradient = LocalLightGradient.current
     val combined = suggestions + customHabits
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -1443,7 +1443,7 @@ private fun StepHabitsActivation(
                             .testTag("onboarding_habit_${habit.title.take(12)}")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -1451,7 +1451,7 @@ private fun StepHabitsActivation(
                                 imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                 contentDescription = if (checked) "Habitude activée" else "Activer l'habitude",
                                 tint = if (checked) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -1499,7 +1499,7 @@ private fun StepHabitsActivation(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Ajouter l'habitude", tint = Color.White)
+                        Icon(Icons.Rounded.Add, contentDescription = "Ajouter l'habitude", tint = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             }
@@ -1529,10 +1529,10 @@ private fun StepNotificationsAndSummary(
     val gradientPreset = LightGradients.byId(selectedGradientId)
     val role = profession.labelFor(gender, customProfession)
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -1567,7 +1567,7 @@ private fun StepNotificationsAndSummary(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
                         text = "Activer les notifications",
                         style = MaterialTheme.typography.titleSmall,
@@ -1587,7 +1587,7 @@ private fun StepNotificationsAndSummary(
                     checked = notificationsEnabled,
                     onCheckedChange = onToggleNotifications,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                         checkedTrackColor = gradient.accentColor
                     ),
                     modifier = Modifier.testTag("onboarding_notifications_switch")
@@ -1595,7 +1595,7 @@ private fun StepNotificationsAndSummary(
             }
 
             if (notificationsEnabled && !systemPermissionGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     onClick = onRequestSystemPermission,
                     shape = RoundedCornerShape(14.dp),
@@ -1607,12 +1607,12 @@ private fun StepNotificationsAndSummary(
                         text = "Autoriser les notifications sur cet appareil",
                         style = MaterialTheme.typography.labelLarge,
                         color = gradient.accentColor,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "Fréquence des rappels",
                 style = MaterialTheme.typography.titleSmall,
@@ -1658,7 +1658,7 @@ private fun StepNotificationsAndSummary(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = gradient.accentColor,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -1680,7 +1680,7 @@ private fun StepNotificationsAndSummary(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             SummaryRow("Identité", "${displayName.ifBlank { role }} · ${gender.label}, $age ans ($birthYear)")
             SummaryRow("Profil", "$role · ${majorDomain.ifBlank { profession.defaultFocusDomain() }}")
             SummaryRow("Design", gradientPreset.name)

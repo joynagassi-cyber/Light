@@ -181,7 +181,7 @@ fun LibraryScreen(
                 modifier = Modifier.testTag("library_create_folder_button")
             ) {
                 Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
+                Spacer(Modifier.size(8.dp))
                 Text("Nouveau dossier")
             }
             if (folders.isNotEmpty()) {
@@ -214,7 +214,7 @@ fun LibraryScreen(
                                 imageVector = if (folder.kind == LibraryFolderKind.AGENT.key) Icons.Rounded.AutoAwesome else Icons.Rounded.Folder,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Column {
                                 Text(text = folder.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
@@ -246,11 +246,11 @@ fun LibraryScreen(
             Button(
                 onClick = { itemFolder = selectedFolderId ?: ""; showCreateItem = true },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = gradient.accentColor, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = gradient.accentColor, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier.testTag("library_create_item_button")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.size(6.dp))
+                Spacer(Modifier.size(8.dp))
                 Text("Ajouter")
             }
         }
@@ -398,17 +398,17 @@ fun LibraryScreen(
                         AssistChip(
                             onClick = {},
                             label = { Text(LibraryItemCategory.fromKey(item.category).label) },
-                            leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                            leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = {},
                             label = { Text(LibraryItemSource.fromKey(item.source).label) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = {},
                             label = { Text(item.mimeType.uppercase()) },
-                            leadingIcon = { Icon(mimeIcon(item.mimeType), contentDescription = null, modifier = Modifier.size(14.dp)) }
+                            leadingIcon = { Icon(mimeIcon(item.mimeType), contentDescription = null, modifier = Modifier.size(16.dp)) }
                         )
                     }
                     if (item.fileName.isNotBlank()) {
@@ -485,9 +485,9 @@ private fun LibraryItemRow(
             }
         }
         if (showMove) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text = "Déplacer vers :", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         AssistChip(onClick = { onMove(""); showMove = false }, label = { Text("Sans dossier") })
                     }
@@ -517,7 +517,7 @@ private fun LibraryBoundedReader(mimeType: String, content: String) {
         "markdown" -> AgentMarkdown(text = content)
         "html" -> {
             // Bounded: show escaped text, never load or execute
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -527,7 +527,7 @@ private fun LibraryBoundedReader(mimeType: String, content: String) {
                         text = "Aperçu HTML borné — le code actif n’est pas exécuté. Copiez le texte si besoin.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
                 Text(
@@ -538,7 +538,7 @@ private fun LibraryBoundedReader(mimeType: String, content: String) {
             }
         }
         "pdf" -> {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -548,7 +548,7 @@ private fun LibraryBoundedReader(mimeType: String, content: String) {
                         text = "Texte extrait du PDF — les images et scripts ne sont pas rendus.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
                 Text(

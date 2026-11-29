@@ -246,7 +246,7 @@ fun SearchScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             TaskCategoryPill(category = cat, showIcon = false)
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = task.title,
                                 style = MaterialTheme.typography.titleSmall,
@@ -287,11 +287,11 @@ fun SearchScreen(
                 AppleCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.School,
@@ -332,7 +332,7 @@ fun SearchScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SelfImprovement,
@@ -375,11 +375,11 @@ fun SearchScreen(
                 AppleCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Event,

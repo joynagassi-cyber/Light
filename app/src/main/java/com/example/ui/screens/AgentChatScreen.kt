@@ -291,7 +291,7 @@ fun AgentChatScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Surface(
@@ -309,7 +309,7 @@ fun AgentChatScreen(
                                     imageVector = Icons.Rounded.Menu,
                                     contentDescription = "Fils de discussion",
                                     tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -323,7 +323,7 @@ fun AgentChatScreen(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -346,7 +346,7 @@ fun AgentChatScreen(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             onClick = onClearConversation,
                             shape = CircleShape,
@@ -361,7 +361,7 @@ fun AgentChatScreen(
                                     imageVector = Icons.Rounded.DeleteOutline,
                                     contentDescription = "Réinitialiser la conversation",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -373,7 +373,7 @@ fun AgentChatScreen(
                             modifier = Modifier.size(44.dp).testTag("agent_configuration_button")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Tune, contentDescription = "Configurer l’agent", tint = gradient.accentColor, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Rounded.Tune, contentDescription = "Configurer l’agent", tint = gradient.accentColor, modifier = Modifier.size(20.dp))
                             }
                         }
                         Surface(
@@ -390,14 +390,14 @@ fun AgentChatScreen(
                                     imageVector = Icons.Rounded.Settings,
                                     contentDescription = "Paramètres",
                                     tint = gradient.accentColor,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -407,8 +407,8 @@ fun AgentChatScreen(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.Description, contentDescription = null, tint = gradient.accentColor, modifier = Modifier.size(15.dp))
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.Description, contentDescription = null, tint = gradient.accentColor, modifier = Modifier.size(16.dp))
                     Text("Historique / coûts", style = MaterialTheme.typography.labelMedium, color = gradient.accentColor)
                 }
             }
@@ -478,13 +478,13 @@ fun AgentChatScreen(
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = cardLabel,
@@ -498,7 +498,7 @@ fun AgentChatScreen(
         }
 
         selectedSkill?.let { skill ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Compétence : ${skill.title}", style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.weight(1f).testTag("agent_selected_skill"), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = { selectedSkillKey = null }, modifier = Modifier.testTag("agent_remove_skill")) {
@@ -516,7 +516,7 @@ fun AgentChatScreen(
                 attachedDocuments.forEachIndexed { index, document ->
                     Surface(shape = RoundedCornerShape(16.dp), color = gradient.softContainer) {
                         Row(
-                            modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("${document.displayName} · local", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -526,10 +526,10 @@ fun AgentChatScreen(
                         }
                     }
                 }
-                if (isExtractingDocuments) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                if (isExtractingDocuments) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             }
             extractionError?.let { Text(it, color = AppleRose, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp)) }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         if (showAttachmentTray) {
@@ -548,13 +548,13 @@ fun AgentChatScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AttachFile,
                             contentDescription = null,
                             tint = gradient.accentColor,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -583,36 +583,36 @@ fun AgentChatScreen(
                     TextButton(
                         onClick = { showAttachmentTray = false; showSkills = true },
                         enabled = !isBusy,
-                        modifier = Modifier.padding(horizontal = 10.dp).testTag("agent_pick_skill_button"),
+                        modifier = Modifier.padding(horizontal = 12.dp).testTag("agent_pick_skill_button"),
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Choisir une compétence")
                     }
                     TextButton(
                         onClick = { showAttachmentTray = false; showLibraryPicker = true },
                         enabled = !isBusy,
-                        modifier = Modifier.padding(horizontal = 10.dp).testTag("agent_pick_library_button"),
+                        modifier = Modifier.padding(horizontal = 12.dp).testTag("agent_pick_library_button"),
                     ) {
-                        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Choisir dans la bibliothèque")
                     }
                     TextButton(
                         onClick = { showAttachmentTray = false; showSearchSheet = true },
                         enabled = !isBusy,
-                        modifier = Modifier.padding(horizontal = 10.dp).testTag("agent_search_button"),
+                        modifier = Modifier.padding(horizontal = 12.dp).testTag("agent_search_button"),
                     ) {
-                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Rechercher sur le web")
                     }
                     TextButton(
                         onClick = { showAttachmentTray = false; showImageSheet = true },
                         enabled = !isBusy,
-                        modifier = Modifier.padding(horizontal = 10.dp).testTag("agent_image_button"),
+                        modifier = Modifier.padding(horizontal = 12.dp).testTag("agent_image_button"),
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Générer une image")
                     }
@@ -620,7 +620,7 @@ fun AgentChatScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Floating iOS-style composer
         Surface(
@@ -633,7 +633,7 @@ fun AgentChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -676,7 +676,7 @@ fun AgentChatScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 val answering = isBusy
                 val canSend = (inputText.isNotBlank() || attachedDocuments.isNotEmpty()) && !isBusy && !isExtractingDocuments
@@ -710,7 +710,7 @@ fun AgentChatScreen(
                         Icon(
                             imageVector = if (answering) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.Send,
                             contentDescription = if (answering) "Arrêter la réponse" else "Envoyer à l'agent",
-                            tint = if (canSend || answering) Color.White else gradient.accentColor.copy(alpha = 0.55f),
+                            tint = if (canSend || answering) MaterialTheme.colorScheme.onPrimary else gradient.accentColor.copy(alpha = 0.55f),
                             modifier = Modifier.size(20.dp)
                         )
                     }

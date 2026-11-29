@@ -189,7 +189,7 @@ private fun FocusProfilesDirectoryView(
             .fillMaxSize()
             .testTag("focus_profiles_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Row(
@@ -210,19 +210,19 @@ private fun FocusProfilesDirectoryView(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Button(
                     onClick = onOpenCreateDialog,
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = gradient.accentColor,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier.testTag("create_focus_profile_button")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Créer", fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -254,7 +254,7 @@ private fun FocusProfilesDirectoryView(
                                 iconKey = activeProfile.iconKey,
                                 contentDescription = null,
                                 tint = accent,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -296,16 +296,16 @@ private fun FocusProfilesDirectoryView(
                 AppleCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 24.dp,
-                    contentPadding = PaddingValues(22.dp)
+                    contentPadding = PaddingValues(24.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(54.dp)
+                                .size(56.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(gradient.softContainer),
                             contentAlignment = Alignment.Center
@@ -333,8 +333,8 @@ private fun FocusProfilesDirectoryView(
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(containerColor = gradient.accentColor)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Créer mon premier profil")
                         }
                     }
@@ -363,7 +363,7 @@ private fun FocusProfilesDirectoryView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -502,7 +502,7 @@ private fun FocusProfileDetailView(
             .fillMaxSize()
             .testTag("focus_profile_detail_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Detail Top Bar
         item {
@@ -513,7 +513,7 @@ private fun FocusProfileDetailView(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Surface(
@@ -586,16 +586,16 @@ private fun FocusProfileDetailView(
                                 )
                             )
                         )
-                        .padding(18.dp),
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(54.dp)
+                                .size(56.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(accent.copy(alpha = 0.16f)),
                             contentAlignment = Alignment.Center
@@ -653,7 +653,7 @@ private fun FocusProfileDetailView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (isThisProfileInFocus) {
                         val clockSecs = if (focusState.elapsedSeconds > 0 && focusState.remainingSeconds == 0) {
@@ -674,8 +674,8 @@ private fun FocusProfileDetailView(
                                     text = if (focusState.isRunning) "EN FOCUS ACTUELLEMENT" else "FOCUS EN PAUSE",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (focusState.isRunning) Color.White else accent,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    color = if (focusState.isRunning) MaterialTheme.colorScheme.onPrimary else accent,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
                             Text(
@@ -708,9 +708,9 @@ private fun FocusProfileDetailView(
                                 Icon(
                                     imageVector = if (focusState.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(if (focusState.isRunning) "Pause" else "Reprendre")
                             }
                             OutlinedButton(
@@ -719,8 +719,8 @@ private fun FocusProfileDetailView(
                                 border = BorderStroke(1.dp, accent),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Rounded.Timer, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(Icons.Rounded.Timer, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text("Minuteur", color = accent)
                             }
                         }
@@ -759,7 +759,7 @@ private fun FocusProfileDetailView(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { showAssignDialog = true },
                         shape = CircleShape,
@@ -814,13 +814,13 @@ private fun FocusProfileDetailView(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             IconButton(
                                 onClick = { onToggleTaskCompleted(task) },
@@ -859,7 +859,7 @@ private fun FocusProfileDetailView(
                                     imageVector = Icons.Rounded.LinkOff,
                                     contentDescription = "Retirer du profil",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -879,7 +879,7 @@ private fun FocusProfileDetailView(
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = accent,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     )
                                 }
                             } else {
@@ -891,9 +891,9 @@ private fun FocusProfileDetailView(
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = accent,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("focus_profile_start_task_${task.id}")
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -925,7 +925,7 @@ private fun FocusProfileDetailView(
                 AppleCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 18.dp,
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(16.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -953,7 +953,7 @@ private fun FocusProfileDetailView(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = accent,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -1186,13 +1186,13 @@ fun CreateFocusProfileDialog(
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     CatalogIcon(
                         iconKey = iconKey,
                         contentDescription = null,
                         tint = selectedColor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = "Changer l'icône du profil",
@@ -1211,8 +1211,8 @@ fun CreateFocusProfileDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss) {
@@ -1259,7 +1259,7 @@ private fun ProfileStatChip(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = accent,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
 }

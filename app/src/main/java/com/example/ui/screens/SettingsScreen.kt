@@ -298,11 +298,11 @@ fun SettingsScreen(
                         .padding(horizontal = 16.dp, vertical = 13.dp)
                         .testTag("settings_edit_profile_button"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(gradient.appBrush())
                             .padding(2.dp)
@@ -617,7 +617,7 @@ private fun SettingsLeadingIconBox(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -663,7 +663,7 @@ private fun SettingsNavigationRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
         }
@@ -748,7 +748,7 @@ private fun SettingsSheetOptionRow(
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -795,7 +795,7 @@ private fun DurationStepperRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -807,14 +807,14 @@ private fun DurationStepperRow(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
                     onClick = onDecrease,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -836,13 +836,13 @@ private fun DurationStepperRow(
                     onClick = onIncrease,
                     shape = CircleShape,
                     color = accentColor,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = "Augmenter $label",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -876,7 +876,7 @@ internal fun WorkspaceProfilePage(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SettingsPageHeader("Profil", onBack)
         val cover = remember(profile?.userId) {
@@ -888,7 +888,7 @@ internal fun WorkspaceProfilePage(
             if (!photoUrl.isNullOrBlank()) AsyncImage(photoUrl, "Photo de profil", contentScale = ContentScale.Crop,
                 modifier = Modifier.size(LightSpacing.six).clip(CircleShape))
             Text(profile?.displayName?.takeIf { it.isNotBlank() } ?: "Mon profil",
-                style = MaterialTheme.typography.titleLarge, color = Color.White)
+                style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
         }
         OutlinedTextField(
             value = name,
@@ -940,7 +940,7 @@ internal fun WorkspaceProfilePage(
         Text("Profession", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             UserProfession.entries.forEach { p ->
                 FilterChip(
@@ -977,8 +977,8 @@ internal fun WorkspaceProfilePage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
         ) {
             TextButton(onClick = { onBack() }) {
                 Text("Annuler")
@@ -1001,7 +1001,7 @@ internal fun WorkspaceProfilePage(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = gradient.accentColor)
             ) {
-                Text("Enregistrer", color = Color.White)
+                Text("Enregistrer", color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }

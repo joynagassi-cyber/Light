@@ -110,7 +110,7 @@ internal fun AgentActivityPanel(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { if (isThinking) liveRegion = LiveRegionMode.Polite })
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (startedAt != null || completedMillis != null) Text(formatAgentActivityTime(elapsed), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (actions.isNotEmpty()) Text("· ${actions.size} outil${if (actions.size > 1) "s" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (isThinking) Text("· en réflexion", style = MaterialTheme.typography.labelSmall, color = Color(0xFFF0512B))
@@ -129,7 +129,7 @@ internal fun AgentActivityPanel(
                             1 -> (dotAlpha * 0.8f + 0.2f).coerceIn(0.3f, 1f)
                             else -> (1.1f - dotAlpha).coerceIn(0.3f, 1f)
                         }
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFF0512B).copy(alpha = alpha)))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFF0512B).copy(alpha = alpha)))
                     }
                     Text("L’agent analyse votre demande et prépare une réponse structurée…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
                 }
@@ -139,16 +139,16 @@ internal fun AgentActivityPanel(
                     Text("Parcours de réflexion", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     live?.activity?.toolName?.let { name ->
                         val title = AgentToolContract[name]?.description?.substringBefore(". Demander confirmation") ?: "Outil en cours d’évaluation"
-                        Surface(shape = RoundedCornerShape(10.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                            Text(title.removeSuffix("."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                        Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.fillMaxWidth()) {
+                            Text(title.removeSuffix("."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
                         }
                     }
                     if (actions.isEmpty()) {
                         Text("Aucun outil sollicité pour ce tour — réponse directe.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         actions.forEach { action ->
-                            Surface(shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 0.5.dp, modifier = Modifier.fillMaxWidth()) {
-                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.onPrimary, shadowElevation = 0.5.dp, modifier = Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (action.succeeded) Color(0xFF0E7C6B) else Color(0xFFC62828)))
                                     Column(Modifier.weight(1f)) {
                                         Text(action.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)

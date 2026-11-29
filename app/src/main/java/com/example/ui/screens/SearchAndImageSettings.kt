@@ -37,13 +37,13 @@ fun SearchSettingsSection(
     var apiKey by remember { mutableStateOf("") }
     var clearKey by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(16.dp)) {
         Text("Recherche web (Tavily / Exa)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
             "Désactivée par défaut. Activez explicitement un fournisseur et ajoutez sa clé locale (chiffrée sur l'appareil). Aucune requête n'est effectuée sans votre action. Les résultats affichent toujours leurs sources.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = provider == "none", onClick = { provider = "none" }, label = { Text("Désactivée") }, modifier = Modifier.testTag("search_provider_none"))
             FilterChip(selected = provider == "tavily", onClick = { provider = "tavily" }, label = { Text("Tavily") }, modifier = Modifier.testTag("search_provider_tavily"))
             FilterChip(selected = provider == "exa", onClick = { provider = "exa" }, label = { Text("Exa") }, modifier = Modifier.testTag("search_provider_exa"))
@@ -195,13 +195,13 @@ fun ImageSettingsSection(
     var apiKey by remember { mutableStateOf("") }
     var clearKey by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(16.dp)) {
         Text("Génération d'images", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
             "Désactivée par défaut. Fournisseurs vérifiables: OpenAI (https://platform.openai.com/docs/guides/images) et OpenRouter. Agnes (apihub.agnes-ai.com) non intégré — identité en attente de source primaire. Les images sont enregistrées dans la bibliothèque, dossier au choix.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = provider == "none", onClick = { provider = "none" }, label = { Text("Désactivée") }, modifier = Modifier.testTag("image_provider_none"))
             FilterChip(selected = provider == "openai", onClick = { provider = "openai" }, label = { Text("OpenAI") }, modifier = Modifier.testTag("image_provider_openai"))
             FilterChip(selected = provider == "openrouter", onClick = { provider = "openrouter" }, label = { Text("OpenRouter") }, modifier = Modifier.testTag("image_provider_openrouter"))
@@ -210,7 +210,7 @@ fun ImageSettingsSection(
             Text("Activer la génération", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Switch(checked = enabled, onCheckedChange = { enabled = it }, modifier = Modifier.testTag("image_enabled_switch"))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("512x512", "1024x1024", "1024x1792").forEach { s ->
                 FilterChip(selected = size == s, onClick = { size = s }, label = { Text(s) })
             }

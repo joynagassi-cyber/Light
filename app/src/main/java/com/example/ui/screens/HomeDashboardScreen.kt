@@ -190,7 +190,7 @@ fun HomeDashboardScreen(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LightControl(
                         onClick = onOpenGradientPicker,
@@ -201,7 +201,7 @@ fun HomeDashboardScreen(
                                 imageVector = Icons.Rounded.Palette,
                                 contentDescription = "Personnaliser le dégradé",
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -214,7 +214,7 @@ fun HomeDashboardScreen(
                                 imageVector = Icons.Rounded.Settings,
                                 contentDescription = "Ouvrir les paramètres",
                                 tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -233,19 +233,19 @@ fun HomeDashboardScreen(
                         Text(
                             text = "Objectif du jour",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "$completedToday / $dailyGoal tâches",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.22f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -255,32 +255,32 @@ fun HomeDashboardScreen(
                             Icon(
                                 imageVector = Icons.Rounded.LocalFireDepartment,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "${profile?.streakDays ?: 1} j",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 LinearProgressIndicator(
                     progress = { goalProgress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(9.dp)
+                        .height(8.dp)
                         .clip(CircleShape),
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.28f),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.28f),
                     strokeCap = StrokeCap.Round
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -290,7 +290,7 @@ fun HomeDashboardScreen(
                     Text(
                         text = adapt.heroQuote,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -303,13 +303,13 @@ fun HomeDashboardScreen(
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Plan IA",
@@ -480,7 +480,7 @@ private fun BentoMetricCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Text(
@@ -522,7 +522,7 @@ private fun TodayTaskCard(
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(38.dp)
+                    .height(40.dp)
                     .clip(CircleShape)
                     .background(if (task.completed) categoryColor.copy(alpha = 0.35f) else categoryColor)
             )
@@ -547,7 +547,7 @@ private fun TodayTaskCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TaskCategoryPill(category = category, showIcon = false)
                     Text(
@@ -567,7 +567,7 @@ private fun TodayTaskCard(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -615,7 +615,7 @@ private fun CourseMiniCard(
     val accent = catalogIconColor(course.colorIndex)
 
     AppleCard(
-        modifier = Modifier.width(205.dp),
+        modifier = Modifier.width(204.dp),
         onClick = onClick,
         cornerRadius = 22.dp,
         contentPadding = PaddingValues(16.dp)
@@ -631,14 +631,14 @@ private fun CourseMiniCard(
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CatalogIcon(
                         iconKey = course.iconKey,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = course.code,
@@ -654,7 +654,7 @@ private fun CourseMiniCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = course.title,
             style = MaterialTheme.typography.titleSmall,
@@ -663,7 +663,7 @@ private fun CourseMiniCard(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.height(48.dp)
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = course.professor.ifBlank { "Département Info" },
             style = MaterialTheme.typography.bodySmall,
@@ -671,18 +671,18 @@ private fun CourseMiniCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
+                .height(8.dp)
                 .clip(CircleShape),
             color = accent,
             trackColor = accent.copy(alpha = 0.14f),
             strokeCap = StrokeCap.Round
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "${course.completedMinutes / 60}h / ${course.targetMinutes / 60}h · ${(progress * 100).toInt()}%",
             style = MaterialTheme.typography.labelSmall,

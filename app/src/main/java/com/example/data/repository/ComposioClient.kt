@@ -38,6 +38,11 @@ class ComposioClient {
         val status: String,
     )
 
+    data class ConnectLink(
+        val authConfigId: String,
+        val redirectUrl: String,
+    )
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** GET /connected_accounts?user_ids=…&statuses=ACTIVE — comptes prêts à l'emploi. */
@@ -96,6 +101,74 @@ class ComposioClient {
         }
     }
 
+    /** GET /auth_configs?toolkit_slug=… — première config utilisable pour ce toolkit. */
+    suspend fun findAuthConfigId(apiKey: String, toolkit: String): String = withContext(Dispatchers.IO) {
+        val slug = toolkit.lowercase().trim()
+        val (code, body) = request(
+            "GET", "/auth_configs", apiKey, null,
+            mapOf("toolkit_slug" to slug, "limit" to "20")
+        )
+        require(code in 200..299) {
+            "Composio a répondu HTTP $code pour les auth configs ($slug). Vérifiez la clé fournie à Light et l'existence d'une auth config dans le dashboard Composio (Auth Configs → ${slug})."
+        }
+        val root = runCatching { json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+            ?: throw IllegalStateException("Réponse Composio illisible (auth configs).")
+        val candidates = extractItems(root).mapNotNull { it as? JsonObject }
+        val usable = candidates.firstOrNull { entry ->
+            val toolkitMatch = when (val t = entry["toolkit"]) {
+                is JsonObject -> (t["slug"]?.jsonPrimitive?.contentOrNull ?: t["name"]?.jsonPrimitive?.contentOrNull ?: "").lowercase()
+                is JsonPrimitive -> t.contentOrNull.orEmpty().lowercase()
+                else -> entry["toolkit_slug"]?.jsonPrimitive?.contentOrNull?.lowercase().orEmpty()
+            }
+            val id = entry["id"]?.jsonPrimitive?.contentOrNull
+            val enabled = (entry["status"]?.jsonPrimitive?.contentOrNull ?: entry["enabled"]?.jsonPrimitive?.contentOrNull ?: "").uppercase()
+            id != null && (toolkitMatch.isBlank() || toolkitMatch == slug) &&
+                (enabled.isBlank() || enabled == "ENABLED" || enabled == "ACTIVE" || enabled == "TRUE")
+        } ?: candidates.firstOrNull { it["id"]?.jsonPrimitive?.contentOrNull != null }
+        return@withContext usable?.get("id")?.jsonPrimitive?.contentOrNull
+            ?: throw IllegalStateException("Aucune auth config trouvée pour « $slug ». Créez-en une dans le dashboard Composio (Auth Configs → $slug), puis réessayez — ou utilisez vos propres identifiants OAuth.")
+    }
+
+    /**
+     * POST /connected_accounts/link — lien OAuth (Connect Link) pour un toolkit.
+     * Le navigateur de l'utilisateur ouvre redirectUrl ; Composio redirige vers callbackUrl après autorisation.
+     * Parsing défensif : les clés de la réponse ne sont pas garanties (voir en-tête du fichier).
+     */
+    suspend fun createConnectLink(apiKey: String, userId: String, toolkit: String, callbackUrl: String): ConnectLink =
+        withContext(Dispatchers.IO) {
+            val authConfigId = findAuthConfigId(apiKey, toolkit)
+            val payload = buildJsonObject {
+                put("user_id", JsonPrimitive(userId))
+                put("auth_config_id", JsonPrimitive(authConfigId))
+                put("callback_url", JsonPrimitive(callbackUrl))
+            }
+            val (code, body) = request("POST", "/connected_accounts/link", apiKey, payload.toString(), emptyMap())
+            val parsed = runCatching { json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+            if (code !in 200..299) {
+                val detail = extractError(parsed) ?: body.take(300)
+                throw IllegalStateException("Composio a refusé de créer le lien de connexion (HTTP $code) : $detail")
+            }
+            val redirect = findFirstString(parsed, listOf("redirect_url", "redirectUrl", "url", "link_url", "connect_url"))
+                ?: findFirstObjectString(parsed, listOf("redirect_url", "redirectUrl", "url", "link_url", "connect_url"))
+                ?: parsed?.get("link_token")?.jsonPrimitive?.contentOrNull?.let { "https://connect.composio.dev/link/$it" }
+                ?: throw IllegalStateException("Réponse Composio sans URL de redirection : ${body.take(300)}")
+            ConnectLink(authConfigId = authConfigId, redirectUrl = redirect)
+        }
+
+    private fun findFirstString(root: JsonObject?, keys: List<String>): String? =
+        root?.let { obj -> keys.firstNotNullOfOrNull { obj[it]?.jsonPrimitive?.contentOrNull?.takeIf { s -> s.isNotBlank() && s.startsWith("http") } } }
+
+    private fun findFirstObjectString(root: JsonObject?, keys: List<String>): String? {
+        if (root == null) return null
+        val containers = listOfNotNull(
+            root["data"] as? JsonObject,
+            root["connected_account"] as? JsonObject,
+            root["connectedAccount"] as? JsonObject,
+            root["link"] as? JsonObject,
+        )
+        return containers.firstNotNullOfOrNull { container -> findFirstString(container, keys) }
+    }
+
     /** Découverte d'outils via le méta-outil COMPOSIO_SEARCH_TOOLS (même endpoint d'exécution). */
     suspend fun searchTools(apiKey: String, userId: String, query: String): JsonObject =
         executeTool(
@@ -109,6 +182,7 @@ class ComposioClient {
     private fun extractItems(root: JsonObject): List<kotlinx.serialization.json.JsonElement> {
         (root["items"] as? JsonArray)?.let { return it.toList() }
         (root["connected_accounts"] as? JsonArray)?.let { return it.toList() }
+        (root["auth_configs"] as? JsonArray)?.let { return it.toList() }
         (root["data"] as? JsonArray)?.let { return it.toList() }
         ((root["data"] as? JsonObject)?.get("items") as? JsonArray)?.let { return it.toList() }
         return emptyList()

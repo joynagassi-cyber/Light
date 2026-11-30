@@ -185,15 +185,12 @@ def matrix():
     return out + path('M428 96h75m-12-8 12 8-12 8', VIOLET, 2) + text(428, 143, 'Une tâche', 16, MUTED)
 
 
-def gantt():
-    out = surface(404, 33, 642, 194, 'CHRONOLOGIE DES PROJETS')
-    for i in range(6):
-        x = 556+i*78
-        out += text(x, 82, str(12+i), 13, DIM, 650, 'middle', True) + line(x, 91, x, 205)
-    for i, (label, start, width, color) in enumerate((('Recherche', 0, 126, BLUE), ('Réalisation', 82, 181, VIOLET), ('Révision', 237, 102, MINT))):
-        y = 100+i*36
-        out += text(424, y+17, label, 15, MUTED) + rect(551+start, y, width, 23, color, 'none', 7)
-    out += path('M949 166l10 10-10 10-10-10z', 'none', 0, AMBER) + text(947, 202, 'Jalon', 12, AMBER, 650, 'middle')
+def kanban():
+    out = surface(404, 33, 316, 194, 'À FAIRE') + surface(732, 33, 314, 194, 'TERMINÉES')
+    for i, (label, color, y) in enumerate((('Recherche T.D.', BLUE, 62), ('Fiche Fourier', VIOLET, 112), ('Révision examen', MINT, 162))):
+        out += rect(424, y, 276, 40, '#1B2338', 'none', 9) + circle(443, y+20, 6, color) + text(458, y+25, label, 14, INK, 650)
+    for i, (label, y) in enumerate((('Chapitre 3', 62), ('Fiche fractions', 112), ('QCM logique', 162))):
+        out += rect(752, y, 274, 40, '#141B2E', 'none', 9) + circle(771, y+20, 6, MINT) + text(786, y+25, label, 14, MUTED, 650)
     return out
 
 
@@ -335,7 +332,7 @@ architecture()
 feature('01-accueil', '01', 'Accueil', ['Retrouver ses tâches et ses', 'repères du jour en un coup d’œil.'], 'TABLEAU DE BORD', overview(), MINT)
 feature('02-planning', '02', 'Planning & tâches', ['Poser une date, une durée', 'et un contexte de travail.'], 'JOUR / SEMAINE / MOIS', planner(), BLUE)
 feature('03-matrice', '03', 'Matrice Eisenhower', ['Distinguer ce qui est urgent', 'de ce qui est important.'], '4 QUADRANTS', matrix(), PINK)
-feature('04-projets', '04', 'Projets & Gantt', ['Voir la durée des tâches et', 'la position des jalons.'], 'CHRONOLOGIE', gantt(), AMBER)
+feature('04-projets', '04', 'Projets & Kanban', ['Suivre les tâches par projet', 'en colonnes « À faire » et « Terminées ».'], 'KANBAN', kanban(), AMBER)
 feature('05-focus', '05', 'Minuteur Focus', ['Travailler par session,', 'avec un fond sonore au choix.'], 'MINUTEUR / CHRONO / AUDIO', timer(), MINT)
 feature('06-profils-focus', '06', 'Profils de Focus', ['Associer une tâche à un sujet', 'et retrouver le temps consacré.'], 'SUJET → TÂCHE → SESSION', focus_profiles())
 feature('07-focus-analytics', '07', 'Focus Analytics', ['Comparer la durée des séances', 'par jour, mode et profil.'], 'COURBE / HEATMAP / RYTHME', focus_analytics(), MINT)

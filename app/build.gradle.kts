@@ -1,5 +1,13 @@
 import java.time.Duration
 
+// Clés API de l'app, injectées au build depuis l'environnement (GitHub Secrets en CI).
+// Chaîne vide = secret absent : l'app retombe alors sur la saisie utilisateur.
+// Voir docs/AUDIT_CLES_API.md.
+fun buildSecret(name: String): String = (System.getenv(name) ?: "")
+  .trim()
+  .replace("\\", "\\\\")
+  .replace(""", "\\"")
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -25,6 +33,19 @@ android {
     versionName = "1.3.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Clés fournies par Light (optionnelles) — voir docs/AUDIT_CLES_API.md
+    buildConfigField("String", "LIGHT_AGENT_KEY_AGNES", "\"${buildSecret("LIGHT_AGENT_KEY_AGNES")}\"")
+    buildConfigField("String", "LIGHT_AGENT_KEY_OPENAI", "\"${buildSecret("LIGHT_AGENT_KEY_OPENAI")}\"")
+    buildConfigField("String", "LIGHT_AGENT_KEY_ANTHROPIC", "\"${buildSecret("LIGHT_AGENT_KEY_ANTHROPIC")}\"")
+    buildConfigField("String", "LIGHT_AGENT_KEY_OPENROUTER", "\"${buildSecret("LIGHT_AGENT_KEY_OPENROUTER")}\"")
+    buildConfigField("String", "LIGHT_AGENT_KEY_GROQ", "\"${buildSecret("LIGHT_AGENT_KEY_GROQ")}\"")
+    buildConfigField("String", "LIGHT_SEARCH_KEY_TAVILY", "\"${buildSecret("LIGHT_SEARCH_KEY_TAVILY")}\"")
+    buildConfigField("String", "LIGHT_SEARCH_KEY_EXA", "\"${buildSecret("LIGHT_SEARCH_KEY_EXA")}\"")
+    buildConfigField("String", "LIGHT_IMAGE_KEY_OPENAI", "\"${buildSecret("LIGHT_IMAGE_KEY_OPENAI")}\"")
+    buildConfigField("String", "LIGHT_IMAGE_KEY_OPENROUTER", "\"${buildSecret("LIGHT_IMAGE_KEY_OPENROUTER")}\"")
+    buildConfigField("String", "LIGHT_DOCLING_TOKEN", "\"${buildSecret("LIGHT_DOCLING_TOKEN")}\"")
+    buildConfigField("String", "LIGHT_COMPOSIO_API_KEY", "\"${buildSecret("LIGHT_COMPOSIO_API_KEY")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

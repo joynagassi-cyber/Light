@@ -42,6 +42,7 @@ import com.example.data.preferences.AgentConversationThread
 import com.example.data.preferences.AgentThreadsStore
 import com.example.data.preferences.StudyAppSettings
 import com.example.data.preferences.ThemePreferencesStore
+import com.example.data.preferences.BuildSecrets
 import com.example.data.repository.AgentActionApproval
 import com.example.data.repository.AgentPlanPreview
 import com.example.data.repository.AgentChatMessage
@@ -341,6 +342,25 @@ class StudyViewModel(
     val agentProgress: StateFlow<AgentTurnProgress?> = _agentProgress.asStateFlow()
     private val _agentApiKeyConfigured = MutableStateFlow(false)
     val agentApiKeyConfigured: StateFlow<Boolean> = _agentApiKeyConfigured.asStateFlow()
+
+    /** Clé fournie au build (GitHub Secrets) si présente, sinon clé saisie par l'utilisateur (Keystore). */
+    private suspend fun resolveAgentKey(providerId: String): String? =
+        BuildSecrets.agentKey(providerId).ifBlank { themePreferencesStore.readAgentApiKey(providerId) }?.ifBlank { null }
+
+    private suspend fun resolveSearchKey(providerId: String): String? =
+        BuildSecrets.searchKey(providerId).ifBlank { themePreferencesStore.readSearchApiKey(providerId) }?.ifBlank { null }
+
+    private suspend fun resolveImageKey(providerId: String): String? =
+        BuildSecrets.imageKey(providerId).ifBlank { themePreferencesStore.readImageApiKey(providerId) }?.ifBlank { null }
+
+    private suspend fun resolveDoclingToken(): String? =
+        BuildSecrets.doclingToken.ifBlank { themePreferencesStore.readDoclingToken() }?.ifBlank { null }
+
+    private suspend fun resolveComposioApiKey(): String? =
+        BuildSecrets.composioApiKey.ifBlank { themePreferencesStore.readComposioApiKey() }?.ifBlank { null }
+
+    private suspend fun isAgentConfigured(providerId: String): Boolean =
+        BuildSecrets.agentKey(providerId).isNotBlank() || themePreferencesStore.hasAgentApiKey(providerId)
     private val _agentModels = MutableStateFlow<List<AgentModelOption>>(emptyList())
     val agentModels: StateFlow<List<AgentModelOption>> = _agentModels.asStateFlow()
     private val _agentModelsLoading = MutableStateFlow(false)
@@ -420,12 +440,12 @@ class StudyViewModel(
         }
         viewModelScope.launch {
             val providerId = appSettings.value.agentProvider
-            _agentApiKeyConfigured.value = themePreferencesStore.hasAgentApiKey(providerId)
-            _doclingTokenConfigured.value = themePreferencesStore.hasDoclingToken()
+            _agentApiKeyConfigured.value = isAgentConfigured(providerId)
+            _doclingTokenConfigured.value = (BuildSecrets.doclingToken.isNotBlank() || themePreferencesStore.hasDoclingToken())
         }
         viewModelScope.launch {
             appSettings.collectLatest { settings ->
-                _agentApiKeyConfigured.value = themePreferencesStore.hasAgentApiKey(settings.agentProvider)
+                _agentApiKeyConfigured.value = isAgentConfigured(settings.agentProvider)
             }
         }
         launchProfileInit()
@@ -1232,7 +1252,7 @@ class StudyViewModel(
             val persona = (profileState.value as? UiState.Success)?.data.adaptation().aiPersonaInstruction
             try {
                 val remoteCompletion: (suspend (String) -> String)? = if (active.agentProvider == AgentProvider.FIREBASE.id) null else {
-                    val key = themePreferencesStore.readAgentApiKey(active.agentProvider)
+                    val key = resolveAgentKey(active.agentProvider)
                     require(!key.isNullOrBlank()) { "Ajoutez la clé API du fournisseur actif dans les réglages de Light Agent." }
                     val completion: suspend (String) -> String = { prompt -> aiAgentRepository.completePlannerPrompt(prompt, active, key) }
                     completion
@@ -1740,9 +1760,9 @@ class StudyViewModel(
                     if (!currentAgentSettings.composioEnabled) {
                         return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Connecteurs Composio désactivés : activez-les dans Réglages → Connecteurs (Composio).")))
                     }
-                    val key = themePreferencesStore.readComposioApiKey()
+                    val key = resolveComposioApiKey()
                     if (key.isNullOrBlank()) {
-                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : ajoutez-la dans Réglages → Connecteurs (Composio).")))
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : Light la fournit au build, ou ajoutez-en une dans Réglages → Connecteurs (Composio).")))
                     }
                     return try {
                         val userId = themePreferencesStore.composioUserId()
@@ -1766,9 +1786,9 @@ class StudyViewModel(
                         val label = if (toolkit == "notion") "Notion" else "Google Super"
                         return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Le connecteur $label n'est pas activé dans Réglages → Connecteurs (Composio).")))
                     }
-                    val key = themePreferencesStore.readComposioApiKey()
+                    val key = resolveComposioApiKey()
                     if (key.isNullOrBlank()) {
-                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante.")))
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : Light la fournit au build, ou ajoutez-en une dans Réglages → Connecteurs (Composio).")))
                     }
                     val accountId = if (toolkit == "notion") currentAgentSettings.composioNotionAccount else currentAgentSettings.composioGoogleSuperAccount
                     val arguments = if (argumentsJson.isBlank()) JsonObject(emptyMap()) else runCatching {
@@ -1980,7 +2000,7 @@ class StudyViewModel(
 
             try {
                 val configuredKey = if (currentAgentSettings.agentProvider != AgentProvider.FIREBASE.id) {
-                    themePreferencesStore.readAgentApiKey(currentAgentSettings.agentProvider)
+                    resolveAgentKey(currentAgentSettings.agentProvider)
                 } else null
                 val result = aiAgentRepository.sendMessage(
                     userPrompt = trimmed,
@@ -2088,7 +2108,7 @@ class StudyViewModel(
             } else if (!newApiKey.isNullOrBlank()) {
                 themePreferencesStore.saveAgentApiKey(provider, newApiKey)
             }
-            _agentApiKeyConfigured.value = themePreferencesStore.hasAgentApiKey(provider)
+            _agentApiKeyConfigured.value = isAgentConfigured(provider)
             resetAgentConversation()
         }
     }
@@ -2099,7 +2119,7 @@ class StudyViewModel(
             _agentModelsError.value = null
             try {
                 val storedKey = apiKey?.takeIf { it.isNotBlank() }
-                    ?: themePreferencesStore.readAgentApiKey(provider)
+                    ?: resolveAgentKey(provider)
                 _agentModels.value = agentModelCatalogRepository.loadModels(provider, baseUrl, storedKey)
                 if (_agentModels.value.isEmpty()) _agentModelsError.value = "Aucun modèle de texte disponible pour ce fournisseur."
             } catch (e: CancellationException) {
@@ -2140,6 +2160,24 @@ class StudyViewModel(
     /** Identifiant Composio stable de l'appareil (entity id à utiliser dans le dashboard Composio). */
     suspend fun composioUserId(): String = themePreferencesStore.composioUserId()
 
+    /**
+     * Crée un lien OAuth Composio (Connect Link) pour [toolkit] ("googlesuper" ou "notion") et
+     * retourne l'URL à ouvrir dans le navigateur. Après autorisation, Composio redirige l'utilisateur
+     * vers light://composio/oauth-return — MainActivity intercepte ce lien et rafraîchit les comptes.
+     */
+    suspend fun connectComposioToolkit(toolkit: String): String {
+        val normalized = toolkit.lowercase().trim()
+        require(normalized == "googlesuper" || normalized == "notion") { "Connecteur non pris en charge : $toolkit" }
+        val key = resolveComposioApiKey()
+            ?: error("Clé Composio absente : Light la fournit au build, sinon ajoutez-en une dans Réglages → Connecteurs.")
+        val userId = themePreferencesStore.composioUserId()
+        val label = if (normalized == "notion") "Notion" else "Google Super"
+        _composioStatus.value = "Préparation de la connexion $label…"
+        val link = composioClient.createConnectLink(key, userId, normalized, "light://composio/oauth-return")
+        _composioStatus.value = "Autorisez $label dans le navigateur, puis touchez « Rafraîchir les connexions »."
+        return link.redirectUrl
+    }
+
     fun updateComposio(enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String? = null, clearKey: Boolean = false) {
         viewModelScope.launch {
             themePreferencesStore.updateComposioSettings(enabled, googleSuperEnabled, notionEnabled)
@@ -2151,9 +2189,9 @@ class StudyViewModel(
     /** Liste les comptes ACTIVE du user_id Composio et mémorise les identifiants par toolkit. */
     fun refreshComposioConnections() {
         viewModelScope.launch {
-            val key = themePreferencesStore.readComposioApiKey()
+            val key = resolveComposioApiKey()
             if (key.isNullOrBlank()) {
-                _composioStatus.value = "Ajoutez d'abord votre clé API Composio."
+                _composioStatus.value = "Clé Composio absente : Light la fournit au build, sinon ajoutez-en une dans Réglages → Connecteurs."
                 return@launch
             }
             _composioStatus.value = "Connexion à Composio…"
@@ -2182,8 +2220,8 @@ class StudyViewModel(
         }
     }
 
-    suspend fun getSearchApiKey(provider: String): String? = themePreferencesStore.readSearchApiKey(provider)
-    suspend fun getImageApiKey(provider: String): String? = themePreferencesStore.readImageApiKey(provider)
+    suspend fun getSearchApiKey(provider: String): String? = resolveSearchKey(provider)
+    suspend fun getImageApiKey(provider: String): String? = resolveImageKey(provider)
 
     fun startNewAgentThread() {
         interruptAgentTurn()
@@ -2317,7 +2355,7 @@ class StudyViewModel(
             _searchLoading.value = true
             _searchError.value = null
             try {
-                val key = themePreferencesStore.readSearchApiKey(settings.searchProvider)
+                val key = resolveSearchKey(settings.searchProvider)
                 val results = searchRepository.search(query, settings.searchProvider, key)
                 _searchResults.value = results
                 if (results.isEmpty()) _searchError.value = "Aucun résultat pour cette requête."
@@ -2350,7 +2388,7 @@ class StudyViewModel(
             _imageGenerating.value = true
             _imageError.value = null
             try {
-                val key = themePreferencesStore.readImageApiKey(settings.imageProvider)
+                val key = resolveImageKey(settings.imageProvider)
                 val images = imageGenerationRepository.generate(prompt, settings.imageProvider, key, settings.imageSize)
                 for (img in images) {
                     // Enregistre chaque image comme artefact en bibliothèque (URL comme contenu, attribution)

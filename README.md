@@ -24,7 +24,7 @@
 - **Accueil** (`HomeDashboardScreen.kt`) : tâches du jour, progression vers l'objectif et raccourcis.
 - **Planning & Tâches** (`PlannerScreen.kt`, `TaskCreationScreen.kt`) : planification quotidienne, création et suivi des tâches.
 - **Focus & Mode Deep** (`FocusScreen.kt`) : minuteur Pomodoro / Deep Code / chronomètre avec fonds immersifs personnalisables (`FocusCustomization.kt`) et audio d'ambiance (`FocusAudioEngine.kt`).
-- **Matrice d'Eisenhower & Gantt** (`EisenhowerScreen.kt`, `GanttScreen.kt`) : priorisation par urgence/importance et vue chronologique.
+- **Matrice d'Eisenhower & Projets** (`EisenhowerScreen.kt`, `ProjectsKanbanScreen.kt`) : priorisation par urgence/importance et tableau Kanban des tâches par projet.
 - **Habitudes, Progression & Échéances** (`HabitsScreen.kt`, `ProgressScreen.kt`, `CountdownScreen.kt`, `FocusAnalyticsScreen.kt`).
 - **Bibliothèque & Assistant IA** (`LibraryScreen.kt`, `AgentChatScreen.kt`, `LocalDocumentExtractor.kt`) : import de documents locaux et assistance en ligne.
 - **Personnalisation & Thèmes** (`SettingsScreen.kt`, `Theme.kt`) : thèmes clair, sombre, OLED et dégradés dynamiques.

@@ -173,6 +173,7 @@ fun SettingsScreen(
     onRefreshComposio: () -> Unit = {},
     composioStatus: String? = null,
     composioUserId: String = "",
+    onConnectComposio: suspend (toolkit: String) -> String = { error("Connexion Composio indisponible dans cet aperçu.") },
     onOpenNavigationLayout: (() -> Unit)? = null,
     onOpenCapabilities: (() -> Unit)? = null,
     onOpenProfile: (() -> Unit)? = null,
@@ -542,7 +543,8 @@ fun SettingsScreen(
                     status = composioStatus,
                     onUpdateComposio = onUpdateComposio,
                     onRefreshComposio = onRefreshComposio,
-                    composioUserId = composioUserId
+                    composioUserId = composioUserId,
+                    onConnectComposio = onConnectComposio
                 )
             }
         }

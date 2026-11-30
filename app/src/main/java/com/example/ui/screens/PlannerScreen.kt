@@ -126,7 +126,7 @@ fun PlannerScreen(
     onResetAiPlan: () -> Unit,
     onOpenCreateTask: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenGantt: () -> Unit = {},
+    onOpenProjectsKanban: () -> Unit = {},
     onToggleTask: (StudyTask) -> Unit,
     onDeleteTask: (String) -> Unit,
     onStartFocusForTask: (StudyTask) -> Unit,
@@ -348,13 +348,13 @@ fun PlannerScreen(
                                 modifier = Modifier.testTag("planner_settings_button")
                             )
                             DropdownMenuItem(
-                                text = { Text("Ouvrir le diagramme Gantt") },
+                                text = { Text("Ouvrir le tableau Kanban") },
                                 leadingIcon = { Icon(Icons.Rounded.DateRange, contentDescription = null, tint = gradient.accentColor) },
                                 onClick = {
                                     viewsMenuExpanded = false
-                                    onOpenGantt()
+                                    onOpenProjectsKanban()
                                 },
-                                modifier = Modifier.testTag("planner_open_gantt")
+                                modifier = Modifier.testTag("planner_open_kanban")
                             )
                         }
                     }

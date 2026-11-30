@@ -31,6 +31,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.preferences.StudyAppSettings
+import com.example.data.preferences.BuildSecrets
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun SearchSettingsSection(
@@ -58,16 +61,26 @@ fun SearchSettingsSection(
             Switch(checked = enabled, onCheckedChange = { enabled = it }, modifier = Modifier.testTag("search_enabled_switch"))
         }
         if (provider != "none") {
-            OutlinedTextField(
-                value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
-                label = { Text(if (provider == settings.searchProvider) "Nouvelle clé API (optionnel)" else "Clé API $provider") },
-                placeholder = { Text("Saisir la clé API") },
-                supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth().testTag("search_apikey_input")
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") })
+            val buildKeyPresent = BuildSecrets.searchKey(provider).isNotBlank()
+            if (buildKeyPresent) {
+                Text(
+                    "Clé fournie par Light (intégrée au build). Aucune saisie nécessaire.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("search_apikey_provided")
+                )
+            } else {
+                OutlinedTextField(
+                    value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
+                    label = { Text(if (provider == settings.searchProvider) "Nouvelle clé API (optionnel)" else "Clé API $provider") },
+                    placeholder = { Text("Saisir la clé API") },
+                    supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("search_apikey_input")
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") })
+                }
             }
             Text(
                 "Tavily: https://docs.tavily.com — Exa: https://docs.exa.ai — Vérifiez quotas et confidentialité avant usage.",
@@ -88,6 +101,7 @@ fun ComposioSettingsSection(
     onUpdateComposio: (enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String?, clearKey: Boolean) -> Unit,
     onRefreshComposio: () -> Unit,
     composioUserId: String = "",
+    onConnectComposio: suspend (toolkit: String) -> String = { error("Connexion Composio indisponible dans cet aperçu.") },
 ) {
     var enabled by remember(settings.composioEnabled) { mutableStateOf(settings.composioEnabled) }
     var googleSuper by remember(settings.composioGoogleSuperEnabled) { mutableStateOf(settings.composioGoogleSuperEnabled) }
@@ -96,6 +110,9 @@ fun ComposioSettingsSection(
     var clearKey by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    var connectStatus by remember { mutableStateOf<String?>(null) }
+    val buildKeyPresent = BuildSecrets.composioApiKey.isNotBlank()
 
     fun accountHint(account: String): String =
         if (account.isBlank()) "Aucun compte détecté — touchez « Rafraîchir » après connexion." else "Compte : ${account.take(16)}…"
@@ -103,7 +120,7 @@ fun ComposioSettingsSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
         Text("Connecteurs (Composio)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio (https://composio.dev) pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. Clé API chiffrée sur l'appareil, jamais journalisée. Connectez vos comptes dans le tableau de bord Composio AVEC le même identifiant ci-dessous, puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
+            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. La clé Composio est fournie par Light (intégrée au build) ; sinon elle est chiffrée sur l'appareil, jamais journalisée. Connectez vos comptes via les boutons OAuth ci-dessous (redirection), puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,15 +145,57 @@ fun ComposioSettingsSection(
                 Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier l'identifiant")
             }
         }
-        OutlinedTextField(
-            value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
-            label = { Text("Clé API Composio") },
-            placeholder = { Text("collez votre clé Composio") },
-            supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true, modifier = Modifier.fillMaxWidth().testTag("composio_apikey_input")
-        )
-        FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") }, modifier = Modifier.testTag("composio_clear_key"))
+        if (buildKeyPresent) {
+            Text(
+                "Clé fournie par Light (intégrée au build). Aucune saisie nécessaire.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("composio_apikey_provided")
+            )
+        } else {
+            OutlinedTextField(
+                value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
+                label = { Text("Clé API Composio") },
+                placeholder = { Text("collez votre clé Composio") },
+                supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true, modifier = Modifier.fillMaxWidth().testTag("composio_apikey_input")
+            )
+            FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") }, modifier = Modifier.testTag("composio_clear_key"))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        connectStatus = "Ouverture de Composio…"
+                        runCatching { onConnectComposio("googlesuper") }
+                            .onSuccess { url ->
+                                runCatching { uriHandler.openUri(url) }
+                                connectStatus = "Autorisez l'accès dans le navigateur, puis revenez et touchez « Rafraîchir les connexions »."
+                            }
+                            .onFailure { e -> connectStatus = e.message ?: "Connexion Google impossible." }
+                    }
+                },
+                modifier = Modifier.testTag("composio_connect_googlesuper")
+            ) { Text("Connecter Google (OAuth)") }
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        connectStatus = "Ouverture de Composio…"
+                        runCatching { onConnectComposio("notion") }
+                            .onSuccess { url ->
+                                runCatching { uriHandler.openUri(url) }
+                                connectStatus = "Autorisez l'accès dans le navigateur, puis revenez et touchez « Rafraîchir les connexions »."
+                            }
+                            .onFailure { e -> connectStatus = e.message ?: "Connexion Notion impossible." }
+                    }
+                },
+                modifier = Modifier.testTag("composio_connect_notion")
+            ) { Text("Connecter Notion (OAuth)") }
+        }
+        connectStatus?.let { hint ->
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("composio_connect_status"))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Activer les connecteurs Composio", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Switch(checked = enabled, onCheckedChange = { enabled = it }, modifier = Modifier.testTag("composio_enabled_switch"))
@@ -245,16 +304,26 @@ fun ImageSettingsSection(
             }
         }
         if (provider != "none") {
-            OutlinedTextField(
-                value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
-                label = { Text(if (provider == settings.imageProvider) "Nouvelle clé API (optionnel)" else "Clé API $provider") },
-                placeholder = { Text("Saisir la clé API") },
-                supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth().testTag("image_apikey_input")
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") })
+            val buildKeyPresent = BuildSecrets.imageKey(provider).isNotBlank()
+            if (buildKeyPresent) {
+                Text(
+                    "Clé fournie par Light (intégrée au build). Aucune saisie nécessaire.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("image_apikey_provided")
+                )
+            } else {
+                OutlinedTextField(
+                    value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
+                    label = { Text(if (provider == settings.imageProvider) "Nouvelle clé API (optionnel)" else "Clé API $provider") },
+                    placeholder = { Text("Saisir la clé API") },
+                    supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("image_apikey_input")
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") })
+                }
             }
         }
         TextButton(

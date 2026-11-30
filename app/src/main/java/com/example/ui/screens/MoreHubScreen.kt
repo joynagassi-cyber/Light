@@ -68,7 +68,7 @@ enum class MoreSubPage(
     HABITS("habits", "Habitudes & routines", "Rituels, séries et suivi quotidien"),
     COUNTDOWN("countdown", "Échéances & jalons", "Examens, projets et dates importantes"),
     SEARCH("search", "Rechercher", "Tâches, cours, habitudes et échéances"),
-    PROJECTS("projects", "Planning Gantt", "Tâches, matières, jalons et échéances"),
+    PROJECTS("projects", "Projets", "Tableau Kanban des tâches par projet"),
 }
 
 private data class IndexedPageRow(

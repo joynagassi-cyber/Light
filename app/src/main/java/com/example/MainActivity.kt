@@ -371,7 +371,7 @@ private fun AuthenticatedStudyShell(
                 val app = checkNotNull(this[APPLICATION_KEY])
                 StudyViewModel(
                     repository = repositoryFactory(app),
-                    composioIdTokenProvider = { fetchFirebaseIdToken(auth) },
+                    composioIdTokenProvider = { runCatching { FirebaseAuth.getInstance() }.getOrNull()?.let { fetchFirebaseIdToken(it) } },
                     aiPlannerRepository = AiPlannerRepository(),
                     themePreferencesStore = themeStore,
                     currentUserId = userId,

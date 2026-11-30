@@ -125,6 +125,8 @@ interface StudyAgentToolExecutor {
         professor: String,
         targetHours: Int
     ): JsonObject
+    suspend fun updateCourseGrade(courseQuery: String, grade: Double): JsonObject
+    suspend fun deleteCourse(courseQuery: String): JsonObject
 
     suspend fun createProject(title: String, description: String, startDateIso: String, dueDateIso: String): JsonObject
     suspend fun updateProject(projectQuery: String, description: String?, startDateIso: String?, dueDateIso: String?, status: String?): JsonObject
@@ -143,8 +145,11 @@ interface StudyAgentToolExecutor {
     suspend fun createCountdown(title: String, notes: String, targetDateIso: String, category: String): JsonObject
     suspend fun listLibrary(): JsonObject
     suspend fun addLibraryItem(title: String, textContent: String, category: String?, folderName: String?): JsonObject
+    suspend fun updateLibraryItem(itemQuery: String, title: String?, category: String?, folderName: String?): JsonObject
+    suspend fun deleteLibraryItem(itemQuery: String): JsonObject
     suspend fun listProgress(): JsonObject
     suspend fun generateImage(prompt: String): JsonObject
+    suspend fun deleteCountdown(countdownQuery: String): JsonObject
 }
 
 data class AgentTurnResult(
@@ -542,6 +547,15 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 "Code" to args.str("code", "GL-307").trim().take(20), "Nom" to args.str("title", "Nouvelle matière").trim().take(100),
                 "Enseignant" to args.str("professor", "").trim().take(80), "Volume cible" to "${args.int("targetHours", 20).coerceIn(1, 200)} heures"
             ))
+            "update_course_grade" -> AgentActionApproval(toolName = name, title = "Mettre à jour une moyenne", details = details(
+                "Matière demandée" to args.str("courseQuery", "").trim(),
+                "Nouvelle moyenne" to (args.str("grade", "").trim().replace(',', '.').toDoubleOrNull()
+                    ?.let { String.format(java.util.Locale.FRANCE, "%.1f /20", it) } ?: args.str("grade", "").trim())
+            ))
+            "delete_course" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une matière", details = details(
+                "Matière demandée" to args.str("courseQuery", "").trim(),
+                "Tâches de la matière" to "Conservées, sans matière associée"
+            ), destructive = true)
             "create_project" -> AgentActionApproval(toolName = name, title = "Créer un projet", details = details(
                 "Titre" to args.str("title", "Nouveau projet").trim().take(120), "Description" to args.str("description", "").take(500),
                 "Début" to args.str("startDateIso", today.toString()), "Échéance" to args.str("dueDateIso", today.plusWeeks(1).toString())
@@ -589,10 +603,20 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 "Dossier" to (args.strOrNull("folderName") ?: "Racine de la bibliothèque"),
                 "Extrait" to args.str("textContent", "").replace(Regex("\\s+"), " ").trim().take(140)
             ))
+            "update_library_item" -> AgentActionApproval(toolName = name, title = "Modifier un document de la bibliothèque", details = details(
+                "Document demandé" to args.str("itemQuery", "").trim(),
+                "Nouveau titre" to args.strOrNull("title").orEmpty(),
+                "Catégorie" to (args.strOrNull("category")?.let { LibraryItemCategory.sanitize(it) } ?: ""),
+                "Dossier cible" to args.strOrNull("folderName").orEmpty()
+            ))
+            "delete_library_item" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement un document", details = details(
+                "Titre exact" to args.str("itemQuery", "").trim()
+            ), destructive = true)
             "generate_image" -> AgentActionApproval(toolName = name, title = "Générer une image", details = details(
                 "Prompt" to args.str("prompt", "").replace(Regex("\\s+"), " ").trim().take(300),
                 "Note" to "La génération consomme des crédits fournisseur"
             ))
+            "delete_countdown" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une échéance", details = details("Nom exact" to args.str("countdownQuery", "").trim()), destructive = true)
             "composio_execute" -> {
                 val slug = args.str("toolSlug", "").trim().uppercase().take(80)
                 val destructive = DESTRUCTIVE_SLUG_KEYWORDS.any { slug.contains(it) }
@@ -694,6 +718,21 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 res to if (agentToolResultSucceeded(res)) "Document ajouté : $title" else "Document non ajouté"
             }
 
+            "update_library_item" -> {
+                val query = args.str("itemQuery", "")
+                val title = args.strOrNull("title")?.replace(Regex("\\s+"), " ")?.trim()?.take(120)
+                val category = args.strOrNull("category")?.let { LibraryItemCategory.sanitize(it) }
+                val folderName = args.strOrNull("folderName")?.replace(Regex("\\s+"), " ")?.trim()?.take(80)
+                val res = executor.updateLibraryItem(query, title, category, folderName)
+                res to if (agentToolResultSucceeded(res)) "Document mis à jour" else "Document introuvable ou non mis à jour"
+            }
+
+            "delete_library_item" -> {
+                val query = args.str("itemQuery", "")
+                val res = executor.deleteLibraryItem(query)
+                res to if (agentToolResultSucceeded(res)) "Document supprimé" else "Document introuvable ou non supprimé"
+            }
+
             "generate_image" -> {
                 val prompt = args.str("prompt", "").replace(Regex("\\s+"), " ").trim().take(1000)
                 val res = executor.generateImage(prompt)
@@ -778,6 +817,20 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 res to if (agentToolResultSucceeded(res)) "Matière ajoutée : $code" else "Matière non ajoutée"
             }
 
+            "update_course_grade" -> {
+                val query = args.str("courseQuery", "")
+                // Contract already validated and calendar-checked this value.
+                val grade = args.str("grade", "").replace(',', '.').toDoubleOrNull() ?: 0.0
+                val res = executor.updateCourseGrade(query, grade)
+                res to if (agentToolResultSucceeded(res)) "Moyenne mise à jour" else "Matière introuvable ou moyenne non mise à jour"
+            }
+
+            "delete_course" -> {
+                val query = args.str("courseQuery", "")
+                val res = executor.deleteCourse(query)
+                res to if (agentToolResultSucceeded(res)) "Matière supprimée" else "Matière introuvable ou non supprimée"
+            }
+
             "update_task" -> {
                 val query = args.str("taskQuery", "")
                 val dueDateIso = args.strOrNull("dueDateIso")
@@ -857,6 +910,12 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 val category = HabitCategory.sanitizeKey(args.str("category", "study"))
                 val res = executor.createHabit(title, subtitle, category)
                 res to if (agentToolResultSucceeded(res)) "Habitude créée : $title" else "Habitude non créée"
+            }
+
+            "delete_countdown" -> {
+                val query = args.str("countdownQuery", "")
+                val res = executor.deleteCountdown(query)
+                res to if (agentToolResultSucceeded(res)) "Échéance supprimée" else "Échéance introuvable ou non supprimée"
             }
 
             "create_countdown" -> {

@@ -448,6 +448,52 @@ internal class LightKoogTools(
         @LLMDescription("Nom exact de l'habitude à supprimer")
         habitQuery: String,
     ): String = delegate("delete_habit", args("habitQuery" to text(habitQuery)))
+
+    @Tool
+    @LLMDescription("Mettre à jour la moyenne (/20) d'une matière. Demande toujours une confirmation avant exécution.")
+    suspend fun update_course_grade(
+        @LLMDescription("Code, intitulé ou mots-clés de la matière")
+        courseQuery: String,
+        @LLMDescription("Nouvelle moyenne entre 0 et 20 (ex. 14.5)")
+        grade: String,
+    ): String = delegate("update_course_grade", args("courseQuery" to text(courseQuery), "grade" to text(grade)))
+
+    @Tool
+    @LLMDescription("Supprimer définitivement une matière dont le code ou l'intitulé est exact (les tâches sont conservées). Demande toujours une confirmation avant exécution.")
+    suspend fun delete_course(
+        @LLMDescription("Code ou intitulé exact de la matière")
+        courseQuery: String,
+    ): String = delegate("delete_course", args("courseQuery" to text(courseQuery)))
+
+    @Tool
+    @LLMDescription("Supprimer définitivement une échéance dont le nom est exact. Demande toujours une confirmation avant exécution.")
+    suspend fun delete_countdown(
+        @LLMDescription("Nom exact de l'échéance")
+        countdownQuery: String,
+    ): String = delegate("delete_countdown", args("countdownQuery" to text(countdownQuery)))
+
+    @Tool
+    @LLMDescription("Modifier un document de la bibliothèque (titre, catégorie ou dossier). Au moins un champ modifiable est requis. Demande toujours une confirmation avant exécution.")
+    suspend fun update_library_item(
+        @LLMDescription("Titre exact ou mots-clés du document")
+        itemQuery: String,
+        @LLMDescription("Nouveau titre, ou chaîne vide pour ne pas changer")
+        title: String = "",
+        @LLMDescription("Nouvelle catégorie : 'course', 'reading', 'research', 'project' ou 'other', ou chaîne vide pour ne pas changer")
+        category: String = "",
+        @LLMDescription("Dossier cible : associé s'il existe, créé sinon ; chaîne vide pour ne pas changer")
+        folderName: String = "",
+    ): String = delegate(
+        "update_library_item",
+        args("itemQuery" to text(itemQuery), "title" to text(title), "category" to text(category), "folderName" to text(folderName)),
+    )
+
+    @Tool
+    @LLMDescription("Supprimer définitivement un document de la bibliothèque (titre exact). Demande toujours une confirmation avant exécution.")
+    suspend fun delete_library_item(
+        @LLMDescription("Titre exact du document à supprimer")
+        itemQuery: String,
+    ): String = delegate("delete_library_item", args("itemQuery" to text(itemQuery)))
 }
 
 /** Streaming tool-calling loop: each LLM call streams frames to the UI; tool calls are executed sequentially. */

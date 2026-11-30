@@ -20,6 +20,11 @@ class AgentToolContractTest {
         "list_progress" to ("listProgress" to "{}"),
         "list_library" to ("listLibrary" to "{}"),
         "add_library_item" to ("addLibraryItem" to """{"title":"Résumé","textContent":"Contenu de test","category":"course","folderName":"Agent"}"""),
+        "update_library_item" to ("updateLibraryItem" to """{"itemQuery":"Résumé","title":"Résumé chapitre 1"}"""),
+        "delete_library_item" to ("deleteLibraryItem" to """{"itemQuery":"Résumé"}"""),
+        "update_course_grade" to ("updateCourseGrade" to """{"courseQuery":"GL-307","grade":"14.5"}"""),
+        "delete_course" to ("deleteCourse" to """{"courseQuery":"GL-307"}"""),
+        "delete_countdown" to ("deleteCountdown" to """{"countdownQuery":"Examen"}"""),
         "generate_image" to ("generateImage" to """{"prompt":"un chat sur un vélo"}"""),
         "present_study_plan" to ("presentStudyPlan" to """{"title":"Plan","summary":"Résumé","items":[{"title":"Lire","detail":"Chapitre 1","dateIso":"","estimatedMinutes":0,"priority":"medium"}]}"""),
         "create_task" to ("createTask" to """{"title":"Lire","courseCode":"","category":"revision","priority":"high","dueDateIso":"2026-11-19","estimatedMinutes":25}"""),
@@ -99,6 +104,14 @@ class AgentToolContractTest {
         // update_project with an inverted range is refused before reaching the executor.
         val inverted = Json.parseToJsonElement("""{"projectQuery":"Rapport","startDateIso":"2026-12-01","dueDateIso":"2026-11-01"}""").jsonObject
         assertFalse(agentToolResultSucceeded(repo.executeTool("update_project", inverted, executor, caps).first))
+        // update_library_item requires at least one change field.
+        val noLibraryChange = Json.parseToJsonElement("""{"itemQuery":"Résumé"}""").jsonObject
+        assertFalse(agentToolResultSucceeded(repo.executeTool("update_library_item", noLibraryChange, executor, caps).first))
+        // update_course_grade rejects out-of-range and unparseable grades.
+        for (badGrade in listOf("""{"courseQuery":"GL-307","grade":"25"}""", """{"courseQuery":"GL-307","grade":"abc"}""")) {
+            val args = Json.parseToJsonElement(badGrade).jsonObject
+            assertFalse(agentToolResultSucceeded(repo.executeTool("update_course_grade", args, executor, caps).first))
+        }
         assertEquals(emptyList<String>(), calls)
     }
 }

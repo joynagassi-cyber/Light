@@ -159,6 +159,23 @@ private fun <T> matchAgentTitle(items: List<T>, query: String, titleOf: (T) -> S
     }
 }
 
+/** Correspondance d'une matière par code ou intitulé (exact puis contient). */
+private fun matchCourse(courses: List<Course>, query: String, requireExact: Boolean = false): AgentTitleMatch<Course> {
+    val trimmed = query.trim()
+    if (trimmed.isBlank()) return AgentTitleMatch.None
+    val exact = courses.filter {
+        it.code.equals(trimmed, ignoreCase = true) || it.title.equals(trimmed, ignoreCase = true)
+    }
+    val matches = if (requireExact || exact.isNotEmpty()) exact else courses.filter {
+        it.code.contains(trimmed, ignoreCase = true) || it.title.contains(trimmed, ignoreCase = true)
+    }
+    return when (matches.size) {
+        0 -> AgentTitleMatch.None
+        1 -> AgentTitleMatch.Unique(matches.single())
+        else -> AgentTitleMatch.Ambiguous(matches.take(5).map { it.title })
+    }
+}
+
 class StudyViewModel(
     private val repository: StudyWorkspaceRepository,
     private val aiPlannerRepository: AiPlannerRepository,
@@ -2017,6 +2034,138 @@ class StudyViewModel(
                         colorIndex = (latestCountdowns.size % 6).toLong()
                     )
                     return JsonObject(mapOf("success" to JsonPrimitive(true), "countdownId" to JsonPrimitive(id), "title" to JsonPrimitive(title.trim().take(100)), "targetDateIso" to JsonPrimitive(date.toString())))
+                }
+
+                override suspend fun updateCourseGrade(courseQuery: String, grade: Double): JsonObject {
+                    val latestCourses = (coursesState.value as? UiState.Success)?.data ?: currentCourses
+                    when (val match = matchCourse(latestCourses, courseQuery)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune matière trouvée pour '$courseQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs matières correspondent; précisez le code exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val course = match.item
+                            val safeGrade = grade.coerceIn(0.0, 20.0)
+                            repository.updateCourseGrade(currentUserId, course.id, safeGrade)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "code" to JsonPrimitive(course.code),
+                                "title" to JsonPrimitive(course.title),
+                                "grade" to JsonPrimitive(safeGrade)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun deleteCourse(courseQuery: String): JsonObject {
+                    val latestCourses = (coursesState.value as? UiState.Success)?.data ?: currentCourses
+                    when (val match = matchCourse(latestCourses, courseQuery, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune matière trouvée pour '$courseQuery' (code ou intitulé exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs matières portent ce nom exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteCourse(currentUserId, match.item.id)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedCode" to JsonPrimitive(match.item.code),
+                                "deletedTitle" to JsonPrimitive(match.item.title)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun deleteCountdown(countdownQuery: String): JsonObject {
+                    val latestCountdowns = (countdownsState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(latestCountdowns, countdownQuery, { it.title }, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune échéance trouvée pour '$countdownQuery' (nom exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs échéances portent ce nom exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteCountdown(currentUserId, match.item.id)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedTitle" to JsonPrimitive(match.item.title)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun updateLibraryItem(
+                    itemQuery: String,
+                    title: String?,
+                    category: String?,
+                    folderName: String?
+                ): JsonObject {
+                    val items = (libraryItemsState.value as? UiState.Success)?.data.orEmpty()
+                    if (title == null && category == null && folderName == null) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Aucun changement demandé.")))
+                    }
+                    when (val match = matchAgentTitle(items, itemQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun document trouvé pour '$itemQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs documents correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val item = match.item
+                            val newFolderId = if (!folderName.isNullOrBlank()) {
+                                val folders = (libraryFoldersState.value as? UiState.Success)?.data.orEmpty()
+                                val existing = folders.firstOrNull { it.name.equals(folderName.trim(), ignoreCase = true) }
+                                existing?.id ?: repository.createLibraryFolder(currentUserId, folderName.trim().take(80), LibraryFolderKind.AGENT.key)
+                            } else null
+                            repository.updateLibraryItem(
+                                userId = currentUserId,
+                                itemId = item.id,
+                                title = title?.trim()?.takeIf { it.isNotEmpty() }?.take(120),
+                                folderId = newFolderId,
+                                category = category?.let { LibraryItemCategory.sanitize(it) }
+                            )
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "id" to JsonPrimitive(item.id),
+                                "title" to JsonPrimitive(title?.trim()?.take(120) ?: item.title),
+                                "folder" to JsonPrimitive(folderName?.trim() ?: "")
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun deleteLibraryItem(itemQuery: String): JsonObject {
+                    val items = (libraryItemsState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(items, itemQuery, { it.title }, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun document trouvé pour '$itemQuery' (titre exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs documents portent ce titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteLibraryItem(currentUserId, match.item.id)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedTitle" to JsonPrimitive(match.item.title)
+                            ))
+                        }
+                    }
                 }
 
                 override suspend fun updateTask(

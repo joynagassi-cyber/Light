@@ -122,6 +122,15 @@ internal data class AgentToolSpec(
             val changes = listOf("dueDateIso", "priority", "notes", "scheduledTime", "estimatedMinutes")
             if (changes.none { it in args }) return "dueDateIso"
         }
+        if (name == "update_library_item") {
+            val changes = listOf("title", "category", "folderName")
+            if (changes.none { it in args }) return "title"
+        }
+        if (name == "update_course_grade") {
+            val raw = (args["grade"] as? JsonPrimitive)?.content?.trim().orEmpty()
+            val parsed = raw.replace(',', '.').toDoubleOrNull()
+            if (parsed == null || parsed !in 0.0..20.0) return "grade"
+        }
         if (name == "composio_execute") {
             val raw = (args["argumentsJson"] as? JsonPrimitive)?.content?.trim().orEmpty()
             if (raw.isNotEmpty()) {
@@ -161,6 +170,12 @@ internal object AgentToolContract {
         AgentToolSpec("list_study_data", AgentCapabilities.READ_STUDY_DATA, "Consulter les matières, projets, habitudes et échéances.", false),
         AgentToolSpec("list_progress", AgentCapabilities.READ_STUDY_DATA, "Résumer la progression : tâches terminées vs totales, minutes Focus par matière sur 30 jours, séries d'habitudes. Sans écriture.", false),
         AgentToolSpec("list_library", AgentCapabilities.READ_STUDY_DATA, "Lister les dossiers et documents de la bibliothèque. Sans écriture.", false),
+        mutation("delete_library_item", AgentCapabilities.DELETE_LIBRARY, "Supprimer définitivement un document de la bibliothèque (titre exact).",
+            "itemQuery" to text("Titre exact du document", 140)),
+        mutation("update_library_item", AgentCapabilities.MANAGE_LIBRARY, "Modifier un document de la bibliothèque (titre, catégorie ou dossier). Au moins un champ modifiable requis.",
+            "itemQuery" to text("Titre exact ou mots-clés du document", 140), "title" to text("Nouveau titre", 120, optional = true),
+            "category" to choices("Catégorie", listOf("course", "reading", "research", "project", "other"), optional = true),
+            "folderName" to text("Dossier cible : associé s'il existe, créé sinon", 80, optional = true)),
         mutation("add_library_item", AgentCapabilities.MANAGE_LIBRARY, "Ajouter un document texte à la bibliothèque (source : agent).",
             "title" to text("Titre du document", 120), "textContent" to text("Contenu texte du document (20 000 caractères max)", 20000),
             "category" to choices("Catégorie", listOf("course", "reading", "research", "project", "other"), optional = true),
@@ -181,6 +196,10 @@ internal object AgentToolContract {
         mutation("delete_task", AgentCapabilities.DELETE_TASKS, "Supprimer une tâche dont le titre est exact.", "taskQuery" to text("Titre exact", 140)),
         mutation("add_course", AgentCapabilities.MANAGE_COURSES, "Ajouter une matière.", "code" to text("Code", 20), "title" to text("Intitulé", 100),
             "professor" to text("Enseignant", 80, true), "targetHours" to int("Volume horaire", 1..200, true)),
+        mutation("update_course_grade", AgentCapabilities.MANAGE_COURSES, "Mettre à jour la moyenne (/20) d'une matière.",
+            "courseQuery" to text("Code, intitulé ou mots-clés de la matière", 100), "grade" to text("Nouvelle moyenne entre 0 et 20, ex : 14.5", 5)),
+        mutation("delete_course", AgentCapabilities.DELETE_COURSES, "Supprimer une matière dont le code ou l'intitulé est exact (les tâches sont conservées).",
+            "courseQuery" to text("Code ou intitulé exact", 100)),
         mutation("update_task", AgentCapabilities.UPDATE_TASKS, "Modifier une tâche existante (échéance, priorité, notes, heure ou durée).",
             "taskQuery" to text("Titre ou mots-clés", 140), "dueDateIso" to date("Nouvelle échéance", optional = true),
             "priority" to choices("Priorité", priorities, optional = true), "notes" to text("Notes (remplace les notes existantes)", 500, optional = true),
@@ -205,6 +224,8 @@ internal object AgentToolContract {
         mutation("delete_habit", AgentCapabilities.DELETE_HABITS, "Supprimer une habitude dont le nom est exact.", "habitQuery" to text("Nom exact", 140)),
         mutation("create_countdown", AgentCapabilities.MANAGE_COUNTDOWNS, "Ajouter une échéance.", "title" to text("Nom", 100),
             "notes" to text("Notes", 300, true), "targetDateIso" to date("Date cible"), "category" to choices("Catégorie", CountdownCategory.entries.map { it.key }, true)),
+        mutation("delete_countdown", AgentCapabilities.DELETE_COUNTDOWNS, "Supprimer définitivement une échéance dont le nom est exact.",
+            "countdownQuery" to text("Nom exact de l'échéance", 140)),
         AgentToolSpec("web_search", AgentCapabilities.WEB_SEARCH, "Rechercher sur le web (Tavily/Exa, opt-in). Renvoie titre, url et extrait avec attribution.", false, mapOf(
             "query" to text("Requête (2 à 300 caractères)", 300), "maxResults" to int("Nombre de résultats", 1..8, optional = true))),
         AgentToolSpec("fetch_page", AgentCapabilities.WEB_SEARCH, "Lire le texte d'une page web publique en https (extrait borné à 3500 caractères).", false, mapOf(

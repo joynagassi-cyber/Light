@@ -6,7 +6,7 @@ import java.time.Duration
 fun buildSecret(name: String): String = (System.getenv(name) ?: "")
   .trim()
   .replace("\\", "\\\\")
-  .replace(""", "\\"")
+  .replace("\"", "\\\"")
 
 plugins {
   alias(libs.plugins.android.application)

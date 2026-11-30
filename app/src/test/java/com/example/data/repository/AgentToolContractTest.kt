@@ -48,6 +48,14 @@ class AgentToolContractTest {
         "academic_search" to ("academicSearch" to """{"query":"spaced repetition","maxResults":3}"""),
         "composio_search_tools" to ("composioSearchTools" to """{"query":"lire une page Notion","toolkit":"notion"}"""),
         "composio_execute" to ("composioExecute" to """{"toolSlug":"NOTION_SEARCH_NOTION_PAGE","argumentsJson":"{\"query\":\"plan\"}"}"""),
+        "list_focus_profiles" to ("listFocusProfiles" to """{}"""),
+        "create_focus_profile" to ("createFocusProfile" to """{"title":"Deep Work","learningTopic":"Algorithmique","iconKey":"brain","colorIndex":2,"defaultMinutes":50}"""),
+        "delete_focus_profile" to ("deleteFocusProfile" to """{"profileQuery":"Deep Work"}"""),
+        "update_user_profile" to ("updateUserProfile" to """{"displayName":"Awa","dailyGoalTasks":6}"""),
+        "list_navigation_layout" to ("listNavigationLayout" to """{}"""),
+        "set_navigation_item_visibility" to ("setNavigationItemVisibility" to """{"route":"habits","action":"hide"}"""),
+        "move_navigation_item" to ("moveNavigationItem" to """{"route":"matrix","direction":"left"}"""),
+        "set_navigation_item_icon" to ("setNavigationItemIcon" to """{"route":"agent","icon":"star"}"""),
     )
 
     private fun fakeExecutor(calls: MutableList<String>, approves: Boolean): StudyAgentToolExecutor {
@@ -112,6 +120,15 @@ class AgentToolContractTest {
         for (badGrade in listOf("""{"courseQuery":"GL-307","grade":"25"}""", """{"courseQuery":"GL-307","grade":"abc"}""")) {
             val args = Json.parseToJsonElement(badGrade).jsonObject
             assertFalse(agentToolResultSucceeded(repo.executeTool("update_course_grade", args, executor, caps).first))
+        }
+        // update_user_profile requires at least one change field.
+        val noProfileChange = Json.parseToJsonElement("""{}""").jsonObject
+        assertFalse(agentToolResultSucceeded(repo.executeTool("update_user_profile", noProfileChange, executor, caps).first))
+        // Navigation actions outside the allowed vocabularies are refused by the contract.
+        for (badNav in listOf("""{"route":"home","action":"hide"}""", """{"route":"habits","action":"toggle"}""", """{"route":"matrix","direction":"up"}""", """{"route":"agent","icon":"not_an_icon"}""")) {
+            val args = Json.parseToJsonElement(badNav).jsonObject
+            val tool = if ("direction" in badNav) "move_navigation_item" else if ("action" in badNav) "set_navigation_item_visibility" else "set_navigation_item_icon"
+            assertFalse(badNav, agentToolResultSucceeded(repo.executeTool(tool, args, executor, caps).first))
         }
         assertEquals(emptyList<String>(), calls)
     }

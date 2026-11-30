@@ -503,7 +503,111 @@ internal class LightKoogTools(
         @LLMDescription("Titre exact du document à supprimer")
         itemQuery: String,
     ): String = delegate("delete_library_item", args("itemQuery" to text(itemQuery)))
+
+    @Tool
+    @LLMDescription("Lister les profils Focus (titre, sujet, icône, couleur, durée par défaut, minutes accumulées). Sans écriture.")
+    suspend fun list_focus_profiles(): String = delegate("list_focus_profiles", args())
+
+    @Tool
+    @LLMDescription("Créer un profil Focus (titre et sujet d'apprentissage). Demande toujours une confirmation avant exécution.")
+    suspend fun create_focus_profile(
+        @LLMDescription("Nom du profil (100 caractères maximum)")
+        title: String,
+        @LLMDescription("Sujet ou matière travaillée (220 caractères maximum)")
+        learningTopic: String,
+        @LLMDescription("Clé d'icône du catalogue (ex. 'brain', 'book', 'code'), ou chaîne vide pour l'icône par défaut")
+        iconKey: String = "",
+        @LLMDescription("Couleur (0 à 15), ou -1 pour la couleur par défaut")
+        colorIndex: Int = -1,
+        @LLMDescription("Durée par défaut d'une session en minutes (5 à 180), ou -1 pour la durée par défaut")
+        defaultMinutes: Int = -1,
+    ): String = delegate(
+        "create_focus_profile",
+        args(
+            "title" to text(title), "learningTopic" to text(learningTopic), "iconKey" to text(iconKey),
+            "colorIndex" to colorIndex.takeIf { it in 0..15 }?.let(::JsonPrimitive),
+            "defaultMinutes" to defaultMinutes.takeIf { it in 5..180 }?.let(::JsonPrimitive),
+        ),
+    )
+
+    @Tool
+    @LLMDescription("Supprimer définitivement un profil Focus dont le titre est exact (les tâches liées sont conservées, sans profil). Demande toujours une confirmation avant exécution.")
+    suspend fun delete_focus_profile(
+        @LLMDescription("Titre exact du profil à supprimer")
+        profileQuery: String,
+    ): String = delegate("delete_focus_profile", args("profileQuery" to text(profileQuery)))
+
+    @Tool
+    @LLMDescription("Modifier le profil utilisateur. Au moins un champ modifiable est requis ; les champs non fournis restent inchangés. Demande toujours une confirmation avant exécution.")
+    suspend fun update_user_profile(
+        @LLMDescription("Nom affiché (80 caractères maximum), ou chaîne vide pour ne pas changer")
+        displayName: String = "",
+        @LLMDescription("Filière ou domaine (80 caractères maximum), ou chaîne vide pour ne pas changer")
+        major: String = "",
+        @LLMDescription("Objectif de tâches par jour (1 à 50), ou -1 pour ne pas changer")
+        dailyGoalTasks: Int = -1,
+        @LLMDescription("Genre : 'feminine' ou 'masculine', ou chaîne vide pour ne pas changer")
+        gender: String = "",
+        @LLMDescription("Métier : 'student', 'entrepreneur', 'self_taught', 'individual' ou 'other', ou chaîne vide pour ne pas changer")
+        profession: String = "",
+        @LLMDescription("Métier personnalisé quand profession vaut 'other', ou chaîne vide")
+        customProfession: String = "",
+        @LLMDescription("Année de naissance (1930 à 2020), ou -1 pour ne pas changer")
+        birthYear: Int = -1,
+        @LLMDescription("Âge (6 à 100), ou -1 pour ne pas changer")
+        age: Int = -1,
+    ): String = delegate(
+        "update_user_profile",
+        args(
+            "displayName" to text(displayName), "major" to text(major),
+            "dailyGoalTasks" to dailyGoalTasks.takeIf { it in 1..50 }?.let(::JsonPrimitive),
+            "gender" to text(gender), "profession" to text(profession), "customProfession" to text(customProfession),
+            "birthYear" to birthYear.takeIf { it in 1930..2020 }?.let(::JsonPrimitive),
+            "age" to age.takeIf { it in 6..100 }?.let(::JsonPrimitive),
+        ),
+    )
+
+    @Tool
+    @LLMDescription("Lire la barre de navigation : ordre des onglets, onglets masqués, icônes et onglets visibles. Sans écriture.")
+    suspend fun list_navigation_layout(): String = delegate("list_navigation_layout", args())
+
+    @Tool
+    @LLMDescription("Masquer ou afficher un onglet de la navigation ('home' ne peut pas être masqué ; 8 onglets masqués au maximum). Demande toujours une confirmation avant exécution.")
+    suspend fun set_navigation_item_visibility(
+        @LLMDescription("Onglet : 'planner', 'focus', 'matrix', 'library', 'agent', 'search', 'progress', 'habits', 'countdown', 'projects', 'focus_profiles' ou 'focus_analytics'")
+        route: String,
+        @LLMDescription("Action : 'show' pour afficher, 'hide' pour masquer")
+        action: String,
+    ): String = delegate(
+        "set_navigation_item_visibility",
+        args("route" to text(route), "action" to text(action)),
+    )
+
+    @Tool
+    @LLMDescription("Déplacer un onglet de la navigation d'un cran vers la gauche ou la droite. Demande toujours une confirmation avant exécution.")
+    suspend fun move_navigation_item(
+        @LLMDescription("Onglet : 'home', 'planner', 'focus', 'matrix', 'library', 'agent', 'search', 'progress', 'habits', 'countdown', 'projects', 'focus_profiles' ou 'focus_analytics'")
+        route: String,
+        @LLMDescription("Direction : 'left' ou 'right'")
+        direction: String,
+    ): String = delegate(
+        "move_navigation_item",
+        args("route" to text(route), "direction" to text(direction)),
+    )
+
+    @Tool
+    @LLMDescription("Changer l'icône d'un onglet de la navigation. Demande toujours une confirmation avant exécution.")
+    suspend fun set_navigation_item_icon(
+        @LLMDescription("Onglet : 'home', 'planner', 'focus', 'matrix', 'library', 'agent', 'search', 'progress', 'habits', 'countdown', 'projects', 'focus_profiles' ou 'focus_analytics'")
+        route: String,
+        @LLMDescription("Icône : 'bookmark', 'star', 'circle', 'bolt', 'home', 'calendar', 'timer', 'grid', 'book', 'auto_awesome', 'search', 'bar_chart', 'self_improvement', 'event', 'date_range', 'school' ou 'insights'")
+        icon: String,
+    ): String = delegate(
+        "set_navigation_item_icon",
+        args("route" to text(route), "icon" to text(icon)),
+    )
 }
+
 
 /** Streaming tool-calling loop: each LLM call streams frames to the UI; tool calls are executed sequentially. */
 private fun lightStreamingWithToolsStrategy() = strategy<String, String>("light_streaming_loop") {

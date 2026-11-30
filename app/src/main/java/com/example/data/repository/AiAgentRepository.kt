@@ -151,6 +151,14 @@ interface StudyAgentToolExecutor {
     suspend fun listProgress(): JsonObject
     suspend fun generateImage(prompt: String): JsonObject
     suspend fun deleteCountdown(countdownQuery: String): JsonObject
+    suspend fun listFocusProfiles(): JsonObject
+    suspend fun createFocusProfile(title: String, learningTopic: String, iconKey: String, colorIndex: Int, defaultMinutes: Int): JsonObject
+    suspend fun deleteFocusProfile(profileQuery: String): JsonObject
+    suspend fun updateUserProfile(displayName: String?, major: String?, dailyGoalTasks: Int?, gender: String?, profession: String?, customProfession: String?, birthYear: Int?, age: Int?): JsonObject
+    suspend fun listNavigationLayout(): JsonObject
+    suspend fun setNavigationItemVisibility(route: String, action: String): JsonObject
+    suspend fun moveNavigationItem(route: String, direction: String): JsonObject
+    suspend fun setNavigationItemIcon(route: String, icon: String): JsonObject
 }
 
 data class AgentTurnResult(
@@ -630,6 +638,39 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 "Note" to "La génération consomme des crédits fournisseur"
             ))
             "delete_countdown" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une échéance", details = details("Nom exact" to args.str("countdownQuery", "").trim()), destructive = true)
+            "create_focus_profile" -> AgentActionApproval(toolName = name, title = "Créer un profil Focus", details = details(
+                "Nom" to args.str("title", "").trim().take(100),
+                "Sujet" to args.str("learningTopic", "").trim().take(220),
+                "Icône" to args.strOrNull("iconKey").orEmpty().ifBlank { "brain" }.take(40),
+                "Couleur" to args.strOrNull("colorIndex").orEmpty(),
+                "Durée par défaut" to args.strOrNull("defaultMinutes").orEmpty().let { raw -> if (raw.isBlank()) "" else "$raw minutes" }
+            ))
+            "delete_focus_profile" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement un profil Focus", details = details(
+                "Titre exact" to args.str("profileQuery", "").trim(),
+                "Tâches liées" to "Conservées, sans profil associé"
+            ), destructive = true)
+            "update_user_profile" -> AgentActionApproval(toolName = name, title = "Mettre à jour le profil", details = details(
+                "Nom affiché" to args.strOrNull("displayName").orEmpty().trim().take(80),
+                "Filière / domaine" to args.strOrNull("major").orEmpty().trim().take(80),
+                "Objectif quotidien" to args.strOrNull("dailyGoalTasks").orEmpty().let { raw -> if (raw.isBlank()) "" else "$raw tâches par jour" },
+                "Genre" to (args.strOrNull("gender")?.takeIf { it in setOf("feminine", "masculine") } ?: ""),
+                "Métier" to (args.strOrNull("profession")?.takeIf { it in setOf("student", "entrepreneur", "self_taught", "individual", "other") } ?: ""),
+                "Métier personnalisé" to args.strOrNull("customProfession").orEmpty().trim().take(80),
+                "Année de naissance" to args.strOrNull("birthYear").orEmpty(),
+                "Âge" to args.strOrNull("age").orEmpty()
+            ))
+            "set_navigation_item_visibility" -> AgentActionApproval(toolName = name, title = "Modifier la navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Action" to (if (args.str("action", "show") == "hide") "Masquer" else "Afficher")
+            ))
+            "move_navigation_item" -> AgentActionApproval(toolName = name, title = "Réorganiser la navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Direction" to (if (args.str("direction", "left") == "left") "Vers la gauche" else "Vers la droite")
+            ))
+            "set_navigation_item_icon" -> AgentActionApproval(toolName = name, title = "Changer l'icône de navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Icône" to args.str("icon", "")
+            ))
             "composio_execute" -> {
                 val slug = args.str("toolSlug", "").trim().uppercase().take(80)
                 val destructive = DESTRUCTIVE_SLUG_KEYWORDS.any { slug.contains(it) }
@@ -700,6 +741,66 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
         }
         onActivity(AgentActivity(AgentTurnPhase.RUNNING_TOOL, name))
         return when (name) {
+            "list_focus_profiles" -> {
+                val res = executor.listFocusProfiles()
+                res to if (agentToolResultSucceeded(res)) "Profils Focus consultés" else "Profils Focus non consultés"
+            }
+
+            "create_focus_profile" -> {
+                val title = args.str("title", "").trim().take(100)
+                val learningTopic = args.str("learningTopic", "").trim().take(220)
+                val iconKey = args.strOrNull("iconKey")?.trim()?.take(40)?.ifBlank { "brain" } ?: "brain"
+                val colorIndex = args["colorIndex"]?.jsonPrimitive?.intOrNull?.coerceIn(0, 15) ?: 0
+                val defaultMinutes = args["defaultMinutes"]?.jsonPrimitive?.intOrNull?.coerceIn(5, 180) ?: 25
+                val res = executor.createFocusProfile(title, learningTopic, iconKey, colorIndex, defaultMinutes)
+                res to if (agentToolResultSucceeded(res)) "Profil Focus créé : $title" else "Profil Focus non créé"
+            }
+
+            "delete_focus_profile" -> {
+                val query = args.str("profileQuery", "")
+                val res = executor.deleteFocusProfile(query)
+                res to if (agentToolResultSucceeded(res)) "Profil Focus supprimé" else "Profil Focus introuvable ou non supprimé"
+            }
+
+            "update_user_profile" -> {
+                val displayName = args.strOrNull("displayName")?.replace(Regex("\\s+"), " ")?.trim()?.take(80)
+                val major = args.strOrNull("major")?.trim()?.take(80)
+                val dailyGoalTasks = args["dailyGoalTasks"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 50)
+                val gender = args.strOrNull("gender")?.takeIf { it in setOf("feminine", "masculine") }
+                val profession = args.strOrNull("profession")?.takeIf { it in setOf("student", "entrepreneur", "self_taught", "individual", "other") }
+                val customProfession = if ("customProfession" in args) args.str("customProfession", "").trim().take(80) else null
+                val birthYear = args["birthYear"]?.jsonPrimitive?.intOrNull?.coerceIn(1930, 2020)
+                val age = args["age"]?.jsonPrimitive?.intOrNull?.coerceIn(6, 100)
+                val res = executor.updateUserProfile(displayName, major, dailyGoalTasks, gender, profession, customProfession, birthYear, age)
+                res to if (agentToolResultSucceeded(res)) "Profil mis à jour" else "Profil non mis à jour"
+            }
+
+            "list_navigation_layout" -> {
+                val res = executor.listNavigationLayout()
+                res to if (agentToolResultSucceeded(res)) "Navigation consultée" else "Navigation non consultée"
+            }
+
+            "set_navigation_item_visibility" -> {
+                val route = args.str("route", "")
+                val action = args.str("action", "show").takeIf { it in setOf("show", "hide") } ?: "show"
+                val res = executor.setNavigationItemVisibility(route, action)
+                res to if (agentToolResultSucceeded(res)) (if (action == "hide") "Onglet masqué" else "Onglet affiché") else "Onglet non modifié"
+            }
+
+            "move_navigation_item" -> {
+                val route = args.str("route", "")
+                val direction = args.str("direction", "left").takeIf { it in setOf("left", "right") } ?: "left"
+                val res = executor.moveNavigationItem(route, direction)
+                res to if (agentToolResultSucceeded(res)) "Onglet déplacé" else "Onglet non déplacé"
+            }
+
+            "set_navigation_item_icon" -> {
+                val route = args.str("route", "")
+                val icon = args.str("icon", "")
+                val res = executor.setNavigationItemIcon(route, icon)
+                res to if (agentToolResultSucceeded(res)) "Icône mise à jour" else "Icône non mise à jour"
+            }
+
             "list_tasks" -> {
                 val filter = args.str("filter", "all")
                 val dateIso = args.strOrNull("dateIso")

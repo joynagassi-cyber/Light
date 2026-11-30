@@ -2528,6 +2528,200 @@ class StudyViewModel(
                         JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Génération d'image impossible.")))
                     }
                 }
+
+                override suspend fun listFocusProfiles(): JsonObject {
+                    val profiles = (focusProfilesState.value as? UiState.Success)?.data.orEmpty()
+                    val arr = JsonArray(
+                        profiles.take(30).map { profile ->
+                            JsonObject(mapOf(
+                                "title" to JsonPrimitive(profile.title),
+                                "learningTopic" to JsonPrimitive(profile.learningTopic),
+                                "iconKey" to JsonPrimitive(profile.iconKey),
+                                "colorIndex" to JsonPrimitive(profile.colorIndex),
+                                "defaultMinutes" to JsonPrimitive(profile.defaultMinutes),
+                                "totalFocusMinutes" to JsonPrimitive(profile.totalFocusMinutes)
+                            ))
+                        }
+                    )
+                    return JsonObject(mapOf(
+                        "count" to JsonPrimitive(profiles.size),
+                        "profiles" to arr
+                    ))
+                }
+
+                override suspend fun createFocusProfile(
+                    title: String,
+                    learningTopic: String,
+                    iconKey: String,
+                    colorIndex: Int,
+                    defaultMinutes: Int
+                ): JsonObject {
+                    val safeTitle = title.trim().take(100)
+                    if (safeTitle.isBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Le nom du profil de focus est obligatoire.")))
+                    }
+                    return try {
+                        val createdId = repository.createFocusProfile(
+                            userId = currentUserId,
+                            title = safeTitle,
+                            learningTopic = learningTopic.trim().take(220),
+                            iconKey = iconKey.trim().take(40).ifBlank { "brain" },
+                            colorIndex = colorIndex.toLong().coerceIn(0L, 15L),
+                            defaultMinutes = defaultMinutes.toLong().coerceIn(5L, 180L)
+                        )
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "profileId" to JsonPrimitive(createdId),
+                            "title" to JsonPrimitive(safeTitle)
+                        ))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Impossible de créer le profil de focus.")))
+                    }
+                }
+
+                override suspend fun deleteFocusProfile(profileQuery: String): JsonObject {
+                    val items = (focusProfilesState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(items, profileQuery, { it.title }, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun profil Focus trouvé pour '$profileQuery' (titre exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs profils Focus correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteFocusProfile(currentUserId, match.item.id)
+                            if (_focusState.value.selectedFocusProfileId == match.item.id) {
+                                _focusState.value = _focusState.value.copy(
+                                    selectedFocusProfileId = "",
+                                    selectedFocusProfileTitle = ""
+                                )
+                            }
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedTitle" to JsonPrimitive(match.item.title),
+                                "linkedTasks" to JsonPrimitive("Conservées, sans profil associé")
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun updateUserProfile(
+                    displayName: String?,
+                    major: String?,
+                    dailyGoalTasks: Int?,
+                    gender: String?,
+                    profession: String?,
+                    customProfession: String?,
+                    birthYear: Int?,
+                    age: Int?
+                ): JsonObject {
+                    val current = (profileState.value as? UiState.Success)?.data
+                        ?: return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Profil introuvable.")))
+                    val safeName = displayName?.trim()?.replace(Regex("\\s+"), " ")?.take(80)?.ifBlank { current.displayName } ?: current.displayName
+                    val safeMajor = major?.trim()?.take(80)?.ifBlank { current.major } ?: current.major
+                    val safeGoal = dailyGoalTasks?.toLong()?.coerceIn(1L, 50L) ?: current.dailyGoalTasks
+                    return try {
+                        repository.updateProfile(
+                            userId = currentUserId,
+                            displayName = safeName,
+                            major = safeMajor,
+                            dailyGoalTasks = safeGoal,
+                            gender = gender,
+                            birthYear = birthYear?.toLong(),
+                            age = age?.toLong(),
+                            profession = profession,
+                            customProfession = customProfession
+                        )
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "displayName" to JsonPrimitive(safeName),
+                            "major" to JsonPrimitive(safeMajor),
+                            "dailyGoalTasks" to JsonPrimitive(safeGoal)
+                        ))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Impossible de mettre à jour le profil.")))
+                    }
+                }
+
+                override suspend fun listNavigationLayout(): JsonObject {
+                    val layout = navigationLayout.value
+                    return JsonObject(mapOf(
+                        "order" to JsonArray(layout.order.map(::JsonPrimitive)),
+                        "hidden" to JsonArray(layout.hidden.map(::JsonPrimitive)),
+                        "visible" to JsonArray(layout.visible.map(::JsonPrimitive)),
+                        "icons" to JsonObject(layout.icons.mapValues { (_, icon) -> JsonPrimitive(icon) })
+                    ))
+                }
+
+                override suspend fun setNavigationItemVisibility(route: String, action: String): JsonObject {
+                    val current = navigationLayout.value
+                    val updated = current.setVisible(route, visible = action == "show")
+                    if (updated == current) {
+                        val reason = when {
+                            action == "show" -> "Onglet déjà visible ou inconnu."
+                            route == "home" -> "L'accueil ne peut pas être masqué."
+                            else -> "Onglet déjà masqué ou limite de 8 onglets masqués atteinte."
+                        }
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive(reason)))
+                    }
+                    return try {
+                        repository.saveNavigationLayout(currentUserId, updated)
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "route" to JsonPrimitive(route),
+                            "action" to JsonPrimitive(action),
+                            "hidden" to JsonArray(updated.normalized().hidden.map(::JsonPrimitive))
+                        ))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Impossible d'enregistrer la barre de navigation.")))
+                    }
+                }
+
+                override suspend fun moveNavigationItem(route: String, direction: String): JsonObject {
+                    val current = navigationLayout.value
+                    val updated = current.move(route, if (direction == "left") -1 else 1)
+                    if (updated == current) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Déplacement impossible (bord de la barre ou onglet inconnu).")))
+                    }
+                    return try {
+                        repository.saveNavigationLayout(currentUserId, updated)
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "route" to JsonPrimitive(route),
+                            "direction" to JsonPrimitive(direction),
+                            "order" to JsonArray(updated.normalized().order.map(::JsonPrimitive))
+                        ))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Impossible d'enregistrer la barre de navigation.")))
+                    }
+                }
+
+                override suspend fun setNavigationItemIcon(route: String, icon: String): JsonObject {
+                    val current = navigationLayout.value
+                    val updated = current.copy(icons = current.icons + (route to icon)).normalized()
+                    return try {
+                        repository.saveNavigationLayout(currentUserId, updated)
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "route" to JsonPrimitive(route),
+                            "icon" to JsonPrimitive(icon)
+                        ))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Impossible d'enregistrer la barre de navigation.")))
+                    }
+                }
             }
 
             try {

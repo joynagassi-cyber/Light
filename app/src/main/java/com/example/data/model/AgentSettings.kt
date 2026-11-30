@@ -31,6 +31,10 @@ object AgentCapabilities {
     const val DELETE_LIBRARY = "delete_library"
     const val GENERATE_IMAGES = "generate_images"
     const val USE_COMPOSIO = "use_composio"
+    const val MANAGE_FOCUS_PROFILES = "manage_focus_profiles"
+    const val DELETE_FOCUS_PROFILES = "delete_focus_profiles"
+    const val UPDATE_PROFILE = "update_profile"
+    const val MANAGE_NAVIGATION = "manage_navigation"
 
     val all = listOf(
         READ_TASKS to "Consulter le planning",
@@ -48,14 +52,18 @@ object AgentCapabilities {
         DELETE_HABITS to "Supprimer des habitudes",
         MANAGE_COUNTDOWNS to "Créer des échéances",
         DELETE_COUNTDOWNS to "Supprimer des échéances",
-        READ_STUDY_DATA to "Consulter matières, projets, habitudes, échéances, progression et bibliothèque",
+        READ_STUDY_DATA to "Consulter matières, projets, habitudes, échéances, progression, bibliothèque et profils Focus",
         SHOW_STUDY_PLAN to "Afficher des plans structurés",
         WEB_SEARCH to "Rechercher sur le web (nécessite la recherche activée et une clé)",
         ACADEMIC_SEARCH to "Rechercher des publications arXiv (sans clé)",
         MANAGE_LIBRARY to "Gérer les documents de la bibliothèque",
         DELETE_LIBRARY to "Supprimer des documents de la bibliothèque",
         GENERATE_IMAGES to "Générer des images (crédits fournisseur)",
-        USE_COMPOSIO to "Utiliser les connecteurs Composio (Google Super, Notion — passerelle serveur Light)"
+        USE_COMPOSIO to "Utiliser les connecteurs Composio (Google Super, Notion — passerelle serveur Light)",
+        MANAGE_FOCUS_PROFILES to "Gérer les profils Focus (lister, créer)",
+        DELETE_FOCUS_PROFILES to "Supprimer des profils Focus",
+        UPDATE_PROFILE to "Modifier le profil (nom, filière, objectif quotidien, genre, métier, âge)",
+        MANAGE_NAVIGATION to "Gérer la barre de navigation (afficher, réorganiser, icônes)"
     )
 
     val descriptions = mapOf(
@@ -74,20 +82,25 @@ object AgentCapabilities {
         DELETE_HABITS to "Supprimer une habitude et son historique. À désactiver si vous ne souhaitez aucune suppression par l'agent.",
         MANAGE_COUNTDOWNS to "Ajouter une échéance ou un jalon. Suppression : capacité dédiée (opt-in).",
         DELETE_COUNTDOWNS to "Supprimer définitivement une échéance. À désactiver si vous ne souhaitez aucune suppression par l'agent.",
-        READ_STUDY_DATA to "Consulter les données affichées dans Light (matières, projets, habitudes, échéances, progression Focus, bibliothèque), sans pouvoir les modifier.",
+        READ_STUDY_DATA to "Consulter les données affichées dans Light (matières, projets, habitudes, échéances, progression Focus, bibliothèque, profils Focus), sans pouvoir les modifier.",
         SHOW_STUDY_PLAN to "Afficher un aperçu en cartes Compose à partir d'un schéma fixe. Aucun élément de ce plan n'est exécuté automatiquement.",
         WEB_SEARCH to "Recherche bornée sur le web via Tavily ou Exa : activez « Recherche & Images » et ajoutez une clé locale. L'assistant cite toujours l'URL des sources. fetch_page lit le texte d'une page https publique.",
         ACADEMIC_SEARCH to "Recherche de publications sur arXiv (API ouverte, sans compte). Les liens pointent vers la page de l'article.",
         MANAGE_LIBRARY to "Ajouter un document texte à la bibliothèque (source : agent) ou modifier un document existant (titre, catégorie, dossier). Lecture : capacité « Consulter ». Suppression : capacité dédiée.",
         DELETE_LIBRARY to "Supprimer définitivement un document de la bibliothèque. À désactiver si vous ne souhaitez aucune suppression par l'agent.",
         GENERATE_IMAGES to "Générer une image via votre fournisseur d'images (OpenAI/OpenRouter) avec votre clé locale ; enregistre les images en bibliothèque. Consomme des crédits fournisseur.",
-        USE_COMPOSIO to "Découvrir (composio_search_tools) puis exécuter (composio_execute) des outils des connecteurs autorisés — Google Super et Notion. Toute exécution exige votre confirmation. La clé Composio est gérée par Light côté serveur (passerelle Supabase) ; vos comptes se connectent via les boutons OAuth dans Réglages → Connecteurs."
+        USE_COMPOSIO to "Découvrir (composio_search_tools) puis exécuter (composio_execute) des outils des connecteurs autorisés — Google Super et Notion. Toute exécution exige votre confirmation. La clé Composio est gérée par Light côté serveur (passerelle Supabase) ; vos comptes se connectent via les boutons OAuth dans Réglages → Connecteurs.",
+        MANAGE_FOCUS_PROFILES to "Lister les profils Focus et en créer de nouveaux (titre, sujet, icône, couleur, durée par défaut). Lecture des profils : cette capacité aussi. Suppression : capacité dédiée (opt-in).",
+        DELETE_FOCUS_PROFILES to "Supprimer définitivement un profil Focus. Les tâches liées sont conservées, sans profil associé. À désactiver si vous ne souhaitez aucune suppression par l'agent.",
+        UPDATE_PROFILE to "Modifier les informations du profil : nom affiché, filière/domaine, objectif de tâches par jour (1 à 50), genre, métier (et métier personnalisé), année de naissance, âge. Les champs non fournis restent inchangés.",
+        MANAGE_NAVIGATION to "Lire la barre de navigation ; masquer ou afficher un onglet (l'accueil ne se masque pas), déplacer un onglet à gauche/droite, changer son icône. L'onglet « home » reste toujours visible."
     )
 
     // Les capacités de recherche (web / arXiv), les suppressions et la génération d'images sont opt-in : désactivées par défaut.
     val defaults = all.map { it.first }.filterNot {
         it == DELETE_TASKS || it == WEB_SEARCH || it == ACADEMIC_SEARCH || it == USE_COMPOSIO ||
             it == DELETE_PROJECTS || it == DELETE_HABITS || it == DELETE_COUNTDOWNS ||
-            it == DELETE_COURSES || it == DELETE_LIBRARY || it == GENERATE_IMAGES
+            it == DELETE_COURSES || it == DELETE_LIBRARY || it == GENERATE_IMAGES ||
+            it == DELETE_FOCUS_PROFILES
     }.toSet()
 }

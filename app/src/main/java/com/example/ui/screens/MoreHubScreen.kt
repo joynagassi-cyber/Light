@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Palette
@@ -50,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AppleCard
-import com.example.ui.theme.AppleAmber
 import com.example.ui.theme.AppleEmerald
 import com.example.ui.theme.AppleIndigo
 import com.example.ui.theme.AppleRose
@@ -71,7 +69,6 @@ enum class MoreSubPage(
     COUNTDOWN("countdown", "Échéances & jalons", "Examens, projets et dates importantes"),
     SEARCH("search", "Rechercher", "Tâches, cours, habitudes et échéances"),
     PROJECTS("projects", "Planning Gantt", "Tâches, matières, jalons et échéances"),
-    CHAT("chat", "Messages", "Discussions en direct — propulsé par Stream Chat"),
 }
 
 private data class IndexedPageRow(
@@ -105,12 +102,6 @@ fun MoreHubScreen(
             icon = Icons.Rounded.AutoAwesome,
             color = AppleSky,
             badge = null
-        ),
-        IndexedPageRow(
-            page = MoreSubPage.CHAT,
-            icon = Icons.Rounded.Forum,
-            color = AppleAmber,
-            badge = "Beta"
         ),
         IndexedPageRow(
             page = MoreSubPage.FOCUS_PROFILES,

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,8 +105,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.AdaptiveHabitTemplate
 import com.example.data.model.HabitCategory
 import com.example.data.model.NotificationFrequency
@@ -397,9 +400,8 @@ fun OnboardingScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                            .padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         OnboardingIllustration(
                             page = currentStep,
@@ -408,8 +410,19 @@ fun OnboardingScreen(
                             accent = gradient.accentColor,
                             activeHabitsCount = selectedHabitTitles.size,
                             notificationsEnabled = notificationsEnabled,
-                            themeName = chosenGradientId.replace('_', ' ')
+                            themeName = chosenGradientId.replace('_', ' '),
+                            modifier = Modifier
+                                .weight(0.78f)
+                                .heightIn(min = 232.dp)
+                                .fillMaxWidth()
                         )
+                        Column(
+                            modifier = Modifier
+                                .weight(1.22f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
                         when (currentStep) {
                             0 -> StepIdentityGenderAge(
                                 displayName = displayName,
@@ -558,6 +571,7 @@ fun OnboardingScreen(
                                 }
                             )
                         }
+                        }
                     }
                 }
 
@@ -609,7 +623,8 @@ private fun OnboardingIllustration(
     accent: Color,
     activeHabitsCount: Int,
     notificationsEnabled: Boolean,
-    themeName: String
+    themeName: String,
+    modifier: Modifier = Modifier
 ) {
     val pageTitle = when (page) {
         0 -> "Un espace à votre image"
@@ -627,74 +642,83 @@ private fun OnboardingIllustration(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(172.dp)
+        modifier = modifier
             .clip(RoundedCornerShape(28.dp))
             .background(accent.copy(alpha = 0.075f))
     ) {
         val onPrimary = MaterialTheme.colorScheme.onPrimary
         Canvas(Modifier.matchParentSize()) {
             drawCircle(
-                color = accent.copy(alpha = 0.11f),
-                radius = size.minDimension * 0.34f,
-                center = Offset(size.width * 0.11f, size.height * 0.98f)
+                color = accent.copy(alpha = 0.13f),
+                radius = size.minDimension * 0.66f,
+                center = Offset(size.width * 0.06f, size.height * 1.05f)
             )
             drawCircle(
-                color = onPrimary.copy(alpha = 0.72f),
-                radius = size.minDimension * 0.23f,
-                center = Offset(size.width * 0.91f, size.height * 0.12f)
+                color = onPrimary.copy(alpha = 0.55f),
+                radius = size.minDimension * 0.45f,
+                center = Offset(size.width * 0.97f, size.height * -0.08f)
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.10f),
+                radius = size.minDimension * 0.22f,
+                center = Offset(size.width * 0.5f, size.height * 0.78f)
             )
             drawRoundRect(
                 color = accent.copy(alpha = 0.08f),
-                topLeft = Offset(size.width * 0.79f, size.height * 0.69f),
-                size = Size(size.width * 0.15f, size.height * 0.18f),
-                cornerRadius = CornerRadius(14.dp.toPx())
+                topLeft = Offset(size.width * 0.86f, size.height * 0.62f),
+                size = Size(size.width * 0.16f, size.height * 0.26f),
+                cornerRadius = CornerRadius(18.dp.toPx())
             )
         }
 
-        Surface(
+        Column(
             modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 300.dp)
-                .fillMaxWidth(0.84f),
-            shape = RoundedCornerShape(23.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-            shadowElevation = 7.dp
+                .fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Text(
+                text = "L I G H T",
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 4.sp
+            )
+            Box(
+                modifier = Modifier
+                    .size(74.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(accent.copy(alpha = 0.13f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(pageIcon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = pageTitle,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "LIGHT · VOTRE ESPACE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                }
+                Icon(
+                    imageVector = pageIcon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            Text(
+                text = pageTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2
+            )
+            Surface(
+                modifier = Modifier.widthIn(max = 340.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                shadowElevation = 4.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
                 when (page) {
                     0 -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -764,6 +788,7 @@ private fun OnboardingIllustration(
             }
         }
     }
+}
 }
 
 @Composable

@@ -62,7 +62,7 @@ class LocalTestStudyRepositoryTest {
     }
 
     @Test
-    fun localTestMode_seedsInitialWorkspace_andAdaptsAfterOnboarding() = runBlocking {
+    fun localTestMode_startsEmpty_andAdaptsAfterOnboarding() = runBlocking {
         val repo = LocalTestStudyRepository()
         val uid = "local_test_user"
 
@@ -70,8 +70,8 @@ class LocalTestStudyRepositoryTest {
 
         val initialProfile = repo.observeUserProfile(uid).first()!!
         assertFalse(initialProfile.onboardingCompleted)
-        assertEquals(6, repo.observeCourses(uid).first().size)
-        assertEquals(5, repo.observeTasks(uid).first().size)
+        assertEquals(0, repo.observeCourses(uid).first().size)
+        assertEquals(0, repo.observeTasks(uid).first().size)
 
         repo.saveOnboardingConfiguration(
             userId = uid,
@@ -118,26 +118,36 @@ class LocalTestStudyRepositoryTest {
     }
 
     @Test
-    fun courses_storeSelectedIconKeyAndSeedRecognizableSubjectIcons() = runBlocking {
+    fun courses_storeSelectedIconKey() = runBlocking {
         val repo = LocalTestStudyRepository()
         val uid = "icon_test_user"
         repo.ensureUserProfileAndSeedIfNew(uid, "Icon Test", "icons@local.light")
 
-        val seeded = repo.observeCourses(uid).first()
-        assertEquals("code", seeded.first { it.code == "GL-301" }.iconKey)
-        assertEquals("database", seeded.first { it.code == "GL-303" }.iconKey)
+        assertEquals(0, repo.observeCourses(uid).first().size)
 
-        val courseId = repo.createCourse(
+        val firstCourseId = repo.createCourse(
             userId = uid,
-            code = "BIO-101",
-            title = "Biologie",
+            code = "INF-101",
+            title = "Informatique",
             professor = "",
-            colorIndex = 2L,
+            colorIndex = 1L,
             targetMinutes = 1200L,
             grade = 15.0,
-            iconKey = "microscope"
+            iconKey = "code"
         )
-        assertEquals("microscope", repo.observeCourses(uid).first().first { it.id == courseId }.iconKey)
+        val secondCourseId = repo.createCourse(
+            userId = uid,
+            code = "DB-201",
+            title = "Bases de données",
+            professor = "",
+            colorIndex = 2L,
+            targetMinutes = 1080L,
+            grade = 16.0,
+            iconKey = "database"
+        )
+        val created = repo.observeCourses(uid).first()
+        assertEquals("code", created.first { it.id == firstCourseId }.iconKey)
+        assertEquals("database", created.first { it.id == secondCourseId }.iconKey)
     }
 
     @Test

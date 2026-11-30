@@ -36,7 +36,7 @@ Outils agent (capacité **`use_composio`**, off par défaut) :
 | `composio_search_tools` | Non | Découverte via le méta-outil `COMPOSIO_SEARCH_TOOLS` (même endpoint d'exécution). Aucun effet de bord. |
 | `composio_execute` | **Oui, toujours** | `toolSlug` (validé `^[A-Z0-9_]{3,80}$`) + `argumentsJson` (objet JSON validé côté contrat et exécuteur). Carte de validation ; marquée **destructive** si le slug contient `DELETE/REMOVE/ARCHIVE/TRASH/SEND/REVOKE`. Tout autre préfixe de slug est refusé. Requiert le toolkit correspondant activé. |
 
-Réglages (nouvel onglet **« Connecteurs (Composio) »**) : clé API chiffrée (`AgentApiKeyStore`, slot `composio`, jamais journalisée), master switch, un toggle par toolkit, « Rafraîchir les connexions » (`GET /connected_accounts?statuses=ACTIVE`, mémorise les ids de compte), bouton vers `app.composio.dev`. `user_id` stable généré localement (UUID, DataStore) — indépendant de Firebase.
+Réglages (onglet **« Connecteurs (Composio) »**) : aucune clé saisie par l'utilisateur — la clé Composio vit dans l'Edge Function Supabase `composio-proxy` (projet Lumina-project) ; l'app envoie le jeton Firebase ID, la passerelle dérive le `user_id` Composio du `sub`. Master switch, un toggle par toolkit, boutons OAuth Connect Links, « Rafraîchir les connexions » (via la passerelle, `statuses=ACTIVE`), bouton vers `app.composio.dev`.
 
 ## Limites connues / non vérifié
 

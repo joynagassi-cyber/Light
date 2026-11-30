@@ -153,7 +153,9 @@ class StudyViewModel(
     private val searchRepository: SearchRepository = SearchRepository(),
     private val imageGenerationRepository: ImageGenerationRepository = ImageGenerationRepository(),
     private val academicSearchRepository: AcademicSearchRepository = AcademicSearchRepository(),
-    private val composioClient: ComposioClient = ComposioClient()
+    private val composioClient: ComposioClient = ComposioClient(),
+    /** Fournit le jeton Firebase ID de l'utilisateur connecté ; la passerelle dérive elle-même le user_id Composio. */
+    private val composioIdTokenProvider: suspend () -> String? = { null },
 ) : ViewModel() {
 
     private var timerJob: Job? = null
@@ -356,8 +358,8 @@ class StudyViewModel(
     private suspend fun resolveDoclingToken(): String? =
         BuildSecrets.doclingToken.ifBlank { themePreferencesStore.readDoclingToken() }?.ifBlank { null }
 
-    private suspend fun resolveComposioApiKey(): String? =
-        BuildSecrets.composioApiKey.ifBlank { themePreferencesStore.readComposioApiKey() }?.ifBlank { null }
+    private suspend fun composioIdToken(): String? =
+        composioIdTokenProvider()?.trim()?.takeIf { it.isNotBlank() }
 
     private suspend fun isAgentConfigured(providerId: String): Boolean =
         BuildSecrets.agentKey(providerId).isNotBlank() || themePreferencesStore.hasAgentApiKey(providerId)
@@ -1760,13 +1762,12 @@ class StudyViewModel(
                     if (!currentAgentSettings.composioEnabled) {
                         return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Connecteurs Composio désactivés : activez-les dans Réglages → Connecteurs (Composio).")))
                     }
-                    val key = resolveComposioApiKey()
-                    if (key.isNullOrBlank()) {
-                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : Light la fournit au build, ou ajoutez-en une dans Réglages → Connecteurs (Composio).")))
+                    val idToken = composioIdToken()
+                    if (idToken.isNullOrBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Session Firebase indisponible : reconnectez-vous pour utiliser les connecteurs Composio.")))
                     }
                     return try {
-                        val userId = themePreferencesStore.composioUserId()
-                        composioClient.searchTools(key, userId, listOfNotNull(toolkit, query).joinToString(" ").trim().take(300))
+                        composioClient.searchTools(idToken, listOfNotNull(toolkit, query).joinToString(" ").trim().take(300))
                     } catch (e: Exception) {
                         JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.message ?: "Découverte Composio impossible.")))
                     }
@@ -1786,17 +1787,16 @@ class StudyViewModel(
                         val label = if (toolkit == "notion") "Notion" else "Google Super"
                         return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Le connecteur $label n'est pas activé dans Réglages → Connecteurs (Composio).")))
                     }
-                    val key = resolveComposioApiKey()
-                    if (key.isNullOrBlank()) {
-                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Clé API Composio manquante : Light la fournit au build, ou ajoutez-en une dans Réglages → Connecteurs (Composio).")))
+                    val idToken = composioIdToken()
+                    if (idToken.isNullOrBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Session Firebase indisponible : reconnectez-vous pour utiliser les connecteurs Composio.")))
                     }
                     val accountId = if (toolkit == "notion") currentAgentSettings.composioNotionAccount else currentAgentSettings.composioGoogleSuperAccount
                     val arguments = if (argumentsJson.isBlank()) JsonObject(emptyMap()) else runCatching {
                         Json.parseToJsonElement(argumentsJson) as? JsonObject
                     }.getOrNull() ?: return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("argumentsJson doit former un objet JSON.")))
                     return try {
-                        val userId = themePreferencesStore.composioUserId()
-                        composioClient.executeTool(key, userId, toolSlug, arguments, accountId.ifBlank { null })
+                        composioClient.executeTool(idToken, toolSlug, arguments, accountId.ifBlank { null })
                     } catch (e: Exception) {
                         JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.message ?: "Exécution Composio impossible.")))
                     }
@@ -2157,9 +2157,6 @@ class StudyViewModel(
     private val _composioStatus = MutableStateFlow<String?>(null)
     val composioStatus: StateFlow<String?> = _composioStatus.asStateFlow()
 
-    /** Identifiant Composio stable de l'appareil (entity id à utiliser dans le dashboard Composio). */
-    suspend fun composioUserId(): String = themePreferencesStore.composioUserId()
-
     /**
      * Crée un lien OAuth Composio (Connect Link) pour [toolkit] ("googlesuper" ou "notion") et
      * retourne l'URL à ouvrir dans le navigateur. Après autorisation, Composio redirige l'utilisateur
@@ -2168,36 +2165,32 @@ class StudyViewModel(
     suspend fun connectComposioToolkit(toolkit: String): String {
         val normalized = toolkit.lowercase().trim()
         require(normalized == "googlesuper" || normalized == "notion") { "Connecteur non pris en charge : $toolkit" }
-        val key = resolveComposioApiKey()
-            ?: error("Clé Composio absente : Light la fournit au build, sinon ajoutez-en une dans Réglages → Connecteurs.")
-        val userId = themePreferencesStore.composioUserId()
+        val idToken = composioIdToken()
+            ?: error("Session Firebase indisponible : reconnectez-vous.")
         val label = if (normalized == "notion") "Notion" else "Google Super"
         _composioStatus.value = "Préparation de la connexion $label…"
-        val link = composioClient.createConnectLink(key, userId, normalized, "light://composio/oauth-return")
+        val link = composioClient.createConnectLink(idToken, normalized, "light://composio/oauth-return")
         _composioStatus.value = "Autorisez $label dans le navigateur, puis touchez « Rafraîchir les connexions »."
         return link.redirectUrl
     }
 
-    fun updateComposio(enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String? = null, clearKey: Boolean = false) {
+    fun updateComposio(enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean) {
         viewModelScope.launch {
             themePreferencesStore.updateComposioSettings(enabled, googleSuperEnabled, notionEnabled)
-            if (clearKey) themePreferencesStore.clearComposioApiKey()
-            else if (!apiKey.isNullOrBlank()) themePreferencesStore.saveComposioApiKey(apiKey)
         }
     }
 
     /** Liste les comptes ACTIVE du user_id Composio et mémorise les identifiants par toolkit. */
     fun refreshComposioConnections() {
         viewModelScope.launch {
-            val key = resolveComposioApiKey()
-            if (key.isNullOrBlank()) {
-                _composioStatus.value = "Clé Composio absente : Light la fournit au build, sinon ajoutez-en une dans Réglages → Connecteurs."
+            val idToken = composioIdToken()
+            if (idToken.isNullOrBlank()) {
+                _composioStatus.value = "Session Firebase indisponible : reconnectez-vous pour utiliser les connecteurs Composio."
                 return@launch
             }
             _composioStatus.value = "Connexion à Composio…"
             try {
-                val userId = themePreferencesStore.composioUserId()
-                val accounts = composioClient.listConnectedAccounts(key, userId)
+                val accounts = composioClient.listConnectedAccounts(idToken)
                 val google = accounts.firstOrNull { it.toolkit.contains("googlesuper") }
                 val notion = accounts.firstOrNull { it.toolkit == "notion" }
                 themePreferencesStore.saveComposioAccount("googlesuper", google?.id)

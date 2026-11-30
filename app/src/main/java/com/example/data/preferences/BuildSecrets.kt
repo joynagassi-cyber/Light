@@ -18,7 +18,6 @@ import com.example.BuildConfig
 internal object BuildSecrets {
     private fun v(value: String?): String = value.orEmpty().trim()
 
-    val composioApiKey: String get() = v(BuildConfig.LIGHT_COMPOSIO_API_KEY)
     val doclingToken: String get() = v(BuildConfig.LIGHT_DOCLING_TOKEN)
 
     fun agentKey(providerId: String?): String = v(when (providerId) {

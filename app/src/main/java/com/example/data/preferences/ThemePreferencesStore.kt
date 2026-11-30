@@ -76,8 +76,7 @@ data class StudyAppSettings(
     val composioGoogleSuperEnabled: Boolean = false,
     val composioNotionEnabled: Boolean = false,
     val composioGoogleSuperAccount: String = "",
-    val composioNotionAccount: String = "",
-    val composioUserId: String = ""
+    val composioNotionAccount: String = ""
 )
 
 private val FOCUS_ILLUSTRATION_IDS = setOf(
@@ -131,12 +130,10 @@ class ThemePreferencesStore(private val context: Context) {
     private val composioNotionEnabledKey = booleanPreferencesKey("composio_notion_enabled")
     private val composioGoogleSuperAccountKey = stringPreferencesKey("composio_googlesuper_account")
     private val composioNotionAccountKey = stringPreferencesKey("composio_notion_account")
-    private val composioUserIdKey = stringPreferencesKey("composio_user_id")
     private val imageEnabledKey = booleanPreferencesKey("image_enabled")
     private val imageSizeKey = stringPreferencesKey("image_size")
     private fun searchApiKeyStore(providerId: String) = AgentApiKeyStore(context.applicationContext, "search_${providerId}")
     private fun imageApiKeyStore(providerId: String) = AgentApiKeyStore(context.applicationContext, "image_${providerId}")
-    private val composioApiKeyStore by lazy { AgentApiKeyStore(context.applicationContext, "composio") }
 
     val selectedGradientId: Flow<String> = context.lightDataStore.data.map { prefs ->
         prefs[gradientKey] ?: "aurore_lavande"
@@ -186,7 +183,6 @@ class ThemePreferencesStore(private val context: Context) {
             composioNotionEnabled = prefs[composioNotionEnabledKey] ?: false,
             composioGoogleSuperAccount = prefs[composioGoogleSuperAccountKey] ?: "",
             composioNotionAccount = prefs[composioNotionAccountKey] ?: "",
-            composioUserId = prefs[composioUserIdKey] ?: "",
             imageEnabled = prefs[imageEnabledKey] ?: false,
             imageSize = prefs[imageSizeKey] ?: "1024x1024"
         )
@@ -444,22 +440,6 @@ class ThemePreferencesStore(private val context: Context) {
         val key = if (toolkit == "googlesuper") composioGoogleSuperAccountKey else composioNotionAccountKey
         context.lightDataStore.edit { prefs -> prefs[key] = accountId.orEmpty().trim().take(80) }
     }
-
-    /** Identifiant utilisateur Composio stable : Firebase-indépendant, généré une fois. */
-    suspend fun composioUserId(): String {
-        val current = context.lightDataStore.data.map { prefs -> prefs[composioUserIdKey] }.first().orEmpty()
-        if (current.isNotBlank()) return current
-        val generated = UUID.randomUUID().toString()
-        context.lightDataStore.edit { prefs ->
-            if (prefs[composioUserIdKey].isNullOrBlank()) prefs[composioUserIdKey] = generated
-        }
-        return generated
-    }
-
-    suspend fun saveComposioApiKey(apiKey: String) { withContext(Dispatchers.IO) { composioApiKeyStore.save(apiKey.trim()) } }
-    suspend fun readComposioApiKey(): String? = withContext(Dispatchers.IO) { composioApiKeyStore.read() }
-    suspend fun hasComposioApiKey(): Boolean = withContext(Dispatchers.IO) { composioApiKeyStore.read()?.isNotBlank() == true }
-    suspend fun clearComposioApiKey() { withContext(Dispatchers.IO) { composioApiKeyStore.clear() } }
 
     suspend fun saveSearchApiKey(providerId: String, apiKey: String) {
         withContext(Dispatchers.IO) { searchApiKeyStore(providerId).save(apiKey.trim()) }

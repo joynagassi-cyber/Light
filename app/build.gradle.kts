@@ -45,7 +45,6 @@ android {
     buildConfigField("String", "LIGHT_IMAGE_KEY_OPENAI", "\"${buildSecret("LIGHT_IMAGE_KEY_OPENAI")}\"")
     buildConfigField("String", "LIGHT_IMAGE_KEY_OPENROUTER", "\"${buildSecret("LIGHT_IMAGE_KEY_OPENROUTER")}\"")
     buildConfigField("String", "LIGHT_DOCLING_TOKEN", "\"${buildSecret("LIGHT_DOCLING_TOKEN")}\"")
-    buildConfigField("String", "LIGHT_COMPOSIO_API_KEY", "\"${buildSecret("LIGHT_COMPOSIO_API_KEY")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

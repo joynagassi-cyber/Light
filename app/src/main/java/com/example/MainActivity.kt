@@ -94,7 +94,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -236,6 +235,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private suspend fun fetchFirebaseIdToken(auth: FirebaseAuth?): String? {
+    val user = auth?.currentUser ?: return null
+    return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        user.getIdToken(false)
+            .addOnSuccessListener { res -> cont.resumeWith(Result.success(res.token)) }
+            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+    }
+}
+
 @Composable
 private fun LightAppRoot(
     composioOauthReturn: android.net.Uri? = null,
@@ -363,6 +371,7 @@ private fun AuthenticatedStudyShell(
                 val app = checkNotNull(this[APPLICATION_KEY])
                 StudyViewModel(
                     repository = repositoryFactory(app),
+                    composioIdTokenProvider = { fetchFirebaseIdToken(auth) },
                     aiPlannerRepository = AiPlannerRepository(),
                     themePreferencesStore = themeStore,
                     currentUserId = userId,
@@ -446,7 +455,6 @@ private fun AuthenticatedStudyShell(
     var showGradientSheet by remember { mutableStateOf(false) }
     var showTaskCreation by rememberSaveable { mutableStateOf(false) }
     var showSettingsOverlay by rememberSaveable { mutableStateOf(false) }
-    val composioUserId by produceState(initialValue = "") { value = viewModel.composioUserId() }
     LaunchedEffect(composioOauthReturn) {
         val uri = composioOauthReturn ?: return@LaunchedEffect
         if (uri.scheme == "light" && uri.host == "composio") {
@@ -1512,7 +1520,6 @@ private fun AuthenticatedStudyShell(
                             onUpdateComposio = viewModel::updateComposio,
                             onRefreshComposio = viewModel::refreshComposioConnections,
                             composioStatus = composioStatus,
-                            composioUserId = composioUserId,
                             onConnectComposio = viewModel::connectComposioToolkit,
                             modifier = Modifier
                                 .widthIn(max = 760.dp)

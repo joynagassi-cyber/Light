@@ -5,14 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -98,21 +92,16 @@ fun SearchSettingsSection(
 fun ComposioSettingsSection(
     settings: StudyAppSettings,
     status: String?,
-    onUpdateComposio: (enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String?, clearKey: Boolean) -> Unit,
+    onUpdateComposio: (enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean) -> Unit,
     onRefreshComposio: () -> Unit,
-    composioUserId: String = "",
     onConnectComposio: suspend (toolkit: String) -> String = { error("Connexion Composio indisponible dans cet aperçu.") },
 ) {
     var enabled by remember(settings.composioEnabled) { mutableStateOf(settings.composioEnabled) }
     var googleSuper by remember(settings.composioGoogleSuperEnabled) { mutableStateOf(settings.composioGoogleSuperEnabled) }
     var notion by remember(settings.composioNotionEnabled) { mutableStateOf(settings.composioNotionEnabled) }
-    var apiKey by remember { mutableStateOf("") }
-    var clearKey by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
-    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var connectStatus by remember { mutableStateOf<String?>(null) }
-    val buildKeyPresent = BuildSecrets.composioApiKey.isNotBlank()
 
     fun accountHint(account: String): String =
         if (account.isBlank()) "Aucun compte détecté — touchez « Rafraîchir » après connexion." else "Compte : ${account.take(16)}…"
@@ -120,49 +109,13 @@ fun ComposioSettingsSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
         Text("Connecteurs (Composio)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. La clé Composio est fournie par Light (intégrée au build) ; sinon elle est chiffrée sur l'appareil, jamais journalisée. Connectez vos comptes via les boutons OAuth ci-dessous (redirection), puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
+            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. La clé Composio est gérée par Light côté serveur (passerelle Supabase) ; elle n'est jamais intégrée à l'app. Connectez vos comptes via les boutons OAuth ci-dessous (redirection), puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Identifiant de connexion (user_id)", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Text(
-                    text = composioUserId.ifBlank { "Généré à la première connexion…" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("composio_userid_text")
-                )
-                Text(
-                    "Dans le dashboard Composio, créez vos connexions avec cet identifiant comme entity id, sinon « Rafraîchir les connexions » ne renverra rien.",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(
-                onClick = { if (composioUserId.isNotBlank()) clipboard.setText(AnnotatedString(composioUserId)) },
-                enabled = composioUserId.isNotBlank(),
-                modifier = Modifier.testTag("composio_userid_copy")
-            ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier l'identifiant")
-            }
-        }
-        if (buildKeyPresent) {
-            Text(
-                "Clé fournie par Light (intégrée au build). Aucune saisie nécessaire.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag("composio_apikey_provided")
-            )
-        } else {
-            OutlinedTextField(
-                value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
-                label = { Text("Clé API Composio") },
-                placeholder = { Text("collez votre clé Composio") },
-                supportingText = { Text("Chiffrée via Android Keystore. Jamais journalisée.") },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth().testTag("composio_apikey_input")
-            )
-            FilterChip(selected = clearKey, onClick = { clearKey = !clearKey; if (clearKey) apiKey = "" }, label = { Text("Effacer la clé enregistrée") }, modifier = Modifier.testTag("composio_clear_key"))
-        }
+        Text(
+            "Aucune configuration requise : la passerelle vous identifie via votre session Firebase.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("composio_server_managed")
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 onClick = {
@@ -226,7 +179,7 @@ fun ComposioSettingsSection(
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(
-            onClick = { onUpdateComposio(enabled, googleSuper, notion, apiKey.takeIf { it.isNotBlank() }, clearKey) },
+            onClick = { onUpdateComposio(enabled, googleSuper, notion) },
             modifier = Modifier.testTag("composio_save_button")
         ) { Text("Enregistrer les connecteurs") }
     }

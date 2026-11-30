@@ -1,9 +1,11 @@
-# Audit — fonctionnalités nécessitant une clé API (2026-11-30)
+# Audit — fonctionnalités nécessitant une clé API (mis à jour 2026-11-30)
 
 Demande : **Light doit fournir ses propres clés API** ; l'utilisateur ne doit rien configurer.
 Solution retenue : injection **au build** via les variables d'environnement alimentées par
-**GitHub Secrets** (CI) ; fallback = saisie utilisateur chiffrée (Keystore) si le secret est
-absent — utile en développement local uniquement.
+**GitHub Secrets** (CI) pour les clés LLM/recherche/image ; la **clé Composio est côté
+serveur** dans une **Supabase Edge Function** (`composio-proxy`, déployée sur le projet
+« Lumina-project ») — elle n'existe nulle part dans l'APK. Fallback saisie utilisateur
+chiffrée (Keystore) pour les autres clés si le secret est absent — utile en dev local.
 
 > **Avertissement honnête (à lire avant de déployer) :** une clé injectée au build est
 > embarquée dans l'APK/AAB et **extractible** par quiconque désassemble le binaire. C'est le
@@ -30,7 +32,16 @@ l'environnement `android-release` pour la release signée :
 | `LIGHT_IMAGE_KEY_OPENAI` | `BuildConfig.LIGHT_IMAGE_KEY_OPENAI` | Génération d'images (OpenAI) |
 | `LIGHT_IMAGE_KEY_OPENROUTER` | `BuildConfig.LIGHT_IMAGE_KEY_OPENROUTER` | Génération d'images (OpenRouter) |
 | `LIGHT_DOCLING_TOKEN` | `BuildConfig.LIGHT_DOCLING_TOKEN` | Token Docling (extraction PDF avancée — optionnel, **aucun consommateur dans l'UI actuellement** ; le token restait déjà inutilisé dans le code) |
-| `LIGHT_COMPOSIO_API_KEY` | `BuildConfig.LIGHT_COMPOSIO_API_KEY` | Connecteurs Composio (Google Super / Notion) — agent + OAuth |
+
+**Clés côté serveur (Supabase, projet Lumina-project — PAS dans GitHub) :**
+
+| Secret Supabase | Usage |
+| --- | --- |
+| `COMPOSIO_API_KEY` | Clé Composio détenue par la passerelle `composio-proxy` — **jamais dans l'app** |
+| `FIREBASE_PROJECT_ID` | `gen-lang-client-0206081112` — vérifié dans le JWT Firebase de chaque appel |
+
+L'URL publique de la fonction (`https://hhgovvrnalibhgpakswi.supabase.co/functions/v1/composio-proxy`)
+n'est pas un secret ; l'autorisation vient du jeton Firebase de l'utilisateur.
 
 Si un secret est absent, la variable vaut `""` et **l'intégralité de l'existant continue de
 fonctionner comme avant** (l'utilisateur saisit sa clé dans Réglages, chiffrée via Android
@@ -53,21 +64,29 @@ Keystore). Rien ne casse tant que les secrets ne sont pas créés.
 - OpenAI (`/v1/images/generations`) ou OpenRouter — `BuildSecrets.imageKey(provider)` puis `readImageApiKey(provider)`.
 - Désactivée par défaut.
 
-### 4. Connecteurs Composio (`ComposioClient`, agent + réglages)
-- Clé `LIGHT_COMPOSIO_API_KEY` (notre compte Composio) — l'utilisateur n'a **rien à créer**.
+### 4. Connecteurs Composio (`ComposioClient` → passerelle Supabase, agent + réglages)
+- Aucun secret Composio ne vit dans l'app : toutes les requêtes passent par l'**Edge Function
+  `composio-proxy`** (code versionné dans `supabase/functions/composio-proxy/index.ts`,
+  déployée avec `verify_jwt = false`). La passerelle vérifie le **jeton Firebase ID** de
+  l'appelant (signature via JWKS Google, `aud` = `gen-lang-client-0206081112`, `iss` =
+  `https://securetoken.google.com/<project>`) puis dérive le **`user_id` Composio du `sub`** —
+  un appelant ne peut agir que sur ses propres connexions.
 - **OAuth pour lier Google Super / Notion** : boutons dans Réglages → Connecteurs (Composio).
-  - Le flux utilise les **Connect Links** Composio : `GET /auth_configs?toolkit_slug=…` pour trouver
-    l'auth config, puis `POST /connected_accounts/link` → URL de redirection ouverte dans le
-    navigateur ; Composio redirige vers **`light://composio/oauth-return`** ; MainActivity
-    intercepte ce deep link (intent-filter dédié), rouvre les Réglages et appelle
-    « Rafraîchir les connexions » automatiquement.
-  - **Le toolkit doit avoir une auth config dans le projet Composio** (mode « managed auth »
-    Composio ou identifiants OAuth Google/Notion fournis et enregistrés dans le dashboard). Si
-    aucune auth config n'existe, l'app affiche un message explicite (pas de crash) ; créer la
-    config côté dashboard Composio → Auth Configs → googlesuper / notion.
+  - L'app appelle la passerelle (`action: "connectLink"`), qui cherche l'auth config
+    (`GET /auth_configs?toolkit_slug=…`) puis crée le **Connect Link** (`POST
+    /connected_accounts/link`) et renvoie l'URL de redirection, ouverte dans le navigateur ;
+    Composio redirige vers **`light://composio/oauth-return`** ; MainActivity intercepte ce
+    deep link (intent-filter dédié), rouvre les Réglages et appelle « Rafraîchir les connexions »
+    automatiquement.
+  - Le `callbackUrl` est validé côté serveur (schéma `light://` obligatoire).
+  - **Le toolkit doit avoir une auth config dans le projet Composio** (managed auth Composio ou
+    identifiants OAuth Google/Notion enregistrés dans le dashboard). Sinon, message explicite.
   - **Non vérifié de bout en bout** (aucune exécution réelle avec un compte Composio/Google/Notion).
-- `user_id` envoyé à Composio : UUID généré localement (`composio_user_id`, DataStore), affiché
-  et copiable dans Réglages → Connecteurs (nécessaire uniquement côté dashboard).
+- Exécution d'outil restreinte côté serveur à `NOTION_*` et `GOOGLESUPER_*` (+ `COMPOSIO_SEARCH_TOOLS`
+  pour la découverte) ; les identifiants de compte (`connectedAccountId`) sont mémorisés localement
+  (DataStore) comme avant.
+- Ancien flux « saisie utilisateur » supprimé : plus de champ clé Composio dans les réglages,
+  plus de clé dans BuildConfig.
 
 ### 5. Firebase (`google-services.json`)
 - Injecté au build via `GOOGLE_SERVICES_JSON` (release signée uniquement ; la CI compile en mode
@@ -80,8 +99,8 @@ Keystore). Rien ne casse tant que les secrets ne sont pas créés.
 
 - `BuildSecrets.kt` — lecture `BuildConfig` (source de vérité « build »).
 - `app/build.gradle.kts` — `buildConfigField(...)` depuis l'environnement.
-- `StudyViewModel.kt` — `resolveAgentKey / resolveSearchKey / resolveImageKey / resolveDoclingToken / resolveComposioApiKey` ; bascule automatiquement build → utilisateur.
-- UI (`SearchAndImageSettings.kt`, `AgentSettingsDialog.kt`) : affiche « Clé fournie par Light (intégrée au build). Aucune saisie nécessaire. » et masque le champ quand la clé build est présente (testTags `search_apikey_provided`, `image_apikey_provided`, `composio_apikey_provided`, `agent_apikey_provided`).
+- `StudyViewModel.kt` — `resolveAgentKey / resolveSearchKey / resolveImageKey / resolveDoclingToken` ; bascule automatiquement build → utilisateur. Les appels Composio passent par `composioIdTokenProvider` (jeton Firebase fourni par MainActivity).
+- UI (`SearchAndImageSettings.kt`, `AgentSettingsDialog.kt`) : affiche « Clé fournie par Light (intégrée au build). Aucune saisie nécessaire. » et masque le champ quand la clé build est présente (testTags `search_apikey_provided`, `image_apikey_provided`, `agent_apikey_provided`). La section Composio n'a plus de champ clé (`composio_server_managed`).
 
 ## Vérifier / faire tourner la CI avec les clés
 
@@ -92,9 +111,10 @@ Keystore). Rien ne casse tant que les secrets ne sont pas créés.
    livré.
 3. Release signée : `docs/CI_CD_SECRETS_GUIDE_FR.md` (environnement `android-release`).
 
-## Reste à faire (hors de ce PR)
+## Reste à faire
 
-- Proxy serveur (serverless Vercel/Supabase Edge Function) pour que la clé Composio ne soit jamais
-  dans le binaire — le dépôt Vercel est connectable à cette conversation si souhaité.
-- Vérifier le flux OAuth de bout en bout avec un vrai compte Composio + auth configs.
+- Définir le secret Supabase `COMPOSIO_API_KEY` (dashboard → Edge Functions → Secrets, ou support
+  Arena) : sans lui, la passerelle répond `500 COMPOSIO_API_KEY n'est pas configuré`.
+- Vérifier le flux OAuth de bout en bout avec un vrai compte Composio + auth configs
+  (`googlesuper`, `notion`) et un jeton Firebase réel.
 - Supprimer le code Docling ou lui donner un vrai consommateur.

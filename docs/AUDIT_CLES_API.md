@@ -113,8 +113,7 @@ Keystore). Rien ne casse tant que les secrets ne sont pas créés.
 
 ## Reste à faire
 
-- Définir le secret Supabase `COMPOSIO_API_KEY` (dashboard → Edge Functions → Secrets, ou support
-  Arena) : sans lui, la passerelle répond `500 COMPOSIO_API_KEY n'est pas configuré`.
 - Vérifier le flux OAuth de bout en bout avec un vrai compte Composio + auth configs
-  (`googlesuper`, `notion`) et un jeton Firebase réel.
+  (`googlesuper`, `notion`) et un jeton Firebase réel. (Les secrets Supabase
+  `COMPOSIO_API_KEY` et `FIREBASE_PROJECT_ID` sont définis sur le projet Lumina-project.)
 - Supprimer le code Docling ou lui donner un vrai consommateur.

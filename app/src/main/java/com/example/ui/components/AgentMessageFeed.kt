@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -265,8 +266,9 @@ private fun ToolLogRow(log: AgentActionLog, pending: Boolean, index: Int) {
             )
         }
         Spacer(Modifier.width(8.dp))
+        val duration = log.elapsedMillis?.let { ms -> val tenths = ms / 100; " · ${tenths / 10}.${tenths % 10} s" } ?: ""
         Text(
-            text = log.label + if (pending) "…" else "",
+            text = log.label + duration + if (pending) "…" else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
@@ -311,14 +313,27 @@ private fun AgentApprovalCard(
                         text = "$key :",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 6.dp),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 110.dp).padding(end = 8.dp),
                     )
                     Text(
                         text = value,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
+            }
+            if (isDestructive) {
+                Text(
+                    text = "Action irréversible : cette suppression ne peut pas être annulée depuis Light.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("agent_approval_destructive_note"),
+                )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(

@@ -26,6 +26,9 @@ import com.example.data.model.NotificationFrequency
 import com.example.data.model.StudyCountdown
 import com.example.data.model.LibraryFolder
 import com.example.data.model.LibraryItem
+import com.example.data.model.LibraryItemCategory
+import com.example.data.model.LibraryItemSource
+import com.example.data.model.LibraryFolderKind
 import com.example.data.model.StudyHabit
 import com.example.data.model.StudyProject
 import com.example.data.model.StudyTask
@@ -135,6 +138,25 @@ sealed interface AiPlanUiState {
     data object Loading : AiPlanUiState
     data class Success(val result: AiStudyPlanResult) : AiPlanUiState
     data class Error(val message: String) : AiPlanUiState
+}
+
+/** Résultat d'une correspondance de titre côté agent : exact puis contient. */
+private sealed interface AgentTitleMatch<out T> {
+    data object None : AgentTitleMatch<Nothing>
+    data class Ambiguous(val titles: List<String>) : AgentTitleMatch<Nothing>
+    data class Unique<T>(val item: T) : AgentTitleMatch<T>
+}
+
+private fun <T> matchAgentTitle(items: List<T>, query: String, titleOf: (T) -> String, requireExact: Boolean = false): AgentTitleMatch<T> {
+    val trimmed = query.trim()
+    if (trimmed.isBlank()) return AgentTitleMatch.None
+    val exact = items.filter { titleOf(it).equals(trimmed, ignoreCase = true) }
+    val matches = if (requireExact || exact.isNotEmpty()) exact else items.filter { titleOf(it).contains(trimmed, ignoreCase = true) }
+    return when (matches.size) {
+        0 -> AgentTitleMatch.None
+        1 -> AgentTitleMatch.Unique(matches.single())
+        else -> AgentTitleMatch.Ambiguous(matches.take(5).map(titleOf))
+    }
 }
 
 class StudyViewModel(
@@ -1995,6 +2017,342 @@ class StudyViewModel(
                         colorIndex = (latestCountdowns.size % 6).toLong()
                     )
                     return JsonObject(mapOf("success" to JsonPrimitive(true), "countdownId" to JsonPrimitive(id), "title" to JsonPrimitive(title.trim().take(100)), "targetDateIso" to JsonPrimitive(date.toString())))
+                }
+
+                override suspend fun updateTask(
+                    taskQuery: String,
+                    dueDateIso: String?,
+                    priority: String?,
+                    notes: String?,
+                    scheduledTime: String?,
+                    estimatedMinutes: Int?
+                ): JsonObject {
+                    val latestTasks = (tasksState.value as? UiState.Success)?.data ?: currentTasks
+                    if (dueDateIso != null && runCatching { LocalDate.parse(dueDateIso) }.isFailure) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Échéance invalide : format AAAA-MM-JJ requis.")))
+                    }
+                    if (scheduledTime != null && !Regex("""^\d{2}:\d{2}$""").matches(scheduledTime)) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Heure invalide : format HH:mm requis.")))
+                    }
+                    when (val match = matchAgentTitle(latestTasks, taskQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune tâche trouvée pour '$taskQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs tâches correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val task = match.item
+                            if (dueDateIso != null || scheduledTime != null) {
+                                val due = dueDateIso ?: task.dueDateIso
+                                val existingStart = task.startDateIso.takeIf { runCatching { LocalDate.parse(it) }.isSuccess }
+                                val start = when {
+                                    dueDateIso != null -> (existingStart ?: due).let { s -> if (s > due) due else s }
+                                    else -> existingStart ?: task.dueDateIso
+                                }
+                                repository.moveTask(currentUserId, task.id, start, due, scheduledTime ?: task.scheduledTime)
+                            }
+                            if (notes != null || priority != null || estimatedMinutes != null) {
+                                repository.updateTaskDetails(
+                                    currentUserId,
+                                    task.id,
+                                    notes = notes,
+                                    priority = priority,
+                                    estimatedMinutes = estimatedMinutes?.toLong()
+                                )
+                            }
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "title" to JsonPrimitive(task.title),
+                                "notesUpdated" to JsonPrimitive(notes != null),
+                                "priorityUpdated" to JsonPrimitive(priority != null),
+                                "dueDateIso" to JsonPrimitive(dueDateIso ?: task.dueDateIso)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun updateProject(
+                    projectQuery: String,
+                    description: String?,
+                    startDateIso: String?,
+                    dueDateIso: String?,
+                    status: String?
+                ): JsonObject {
+                    val latestProjects = (projectsState.value as? UiState.Success)?.data.orEmpty()
+                    val startArg = startDateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    if (startDateIso != null && startArg == null) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Début invalide : format AAAA-MM-JJ requis.")))
+                    }
+                    val dueArg = dueDateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    if (dueDateIso != null && dueArg == null) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Échéance invalide : format AAAA-MM-JJ requis.")))
+                    }
+                    when (val match = matchAgentTitle(latestProjects, projectQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun projet trouvé pour '$projectQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs projets correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val project = match.item
+                            val start = startArg ?: runCatching { LocalDate.parse(project.startDateIso) }.getOrNull() ?: LocalDate.now()
+                            val due = dueArg ?: runCatching { LocalDate.parse(project.dueDateIso) }.getOrNull() ?: start
+                            if (due.isBefore(start)) {
+                                return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("L'échéance doit être postérieure au début.")))
+                            }
+                            if (description == null && startDateIso == null && dueDateIso == null && status == null) {
+                                return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Aucun changement demandé.")))
+                            }
+                            val safeStatus = status?.takeIf { it in setOf("active", "on_hold", "completed") } ?: project.status
+                            repository.updateProject(
+                                project.copy(
+                                    description = description?.take(500) ?: project.description,
+                                    startDateIso = start.toString(),
+                                    dueDateIso = due.toString(),
+                                    status = safeStatus
+                                )
+                            )
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "title" to JsonPrimitive(project.title),
+                                "status" to JsonPrimitive(safeStatus),
+                                "startDateIso" to JsonPrimitive(start.toString()),
+                                "dueDateIso" to JsonPrimitive(due.toString())
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun completeProject(projectQuery: String): JsonObject {
+                    val latestProjects = (projectsState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(latestProjects, projectQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun projet trouvé pour '$projectQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs projets correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val project = match.item
+                            if (project.status != "completed") {
+                                repository.updateProject(project.copy(status = "completed"))
+                            }
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "title" to JsonPrimitive(project.title),
+                                "alreadyCompleted" to JsonPrimitive(project.status == "completed")
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun deleteProject(projectQuery: String): JsonObject {
+                    val latestProjects = (projectsState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(latestProjects, projectQuery, { it.title }, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucun projet trouvé pour '$projectQuery' (titre exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs projets portent ce titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteProject(currentUserId, match.item.id)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedTitle" to JsonPrimitive(match.item.title)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun toggleHabit(habitQuery: String, dateIso: String?): JsonObject {
+                    val latestHabits = (habitsState.value as? UiState.Success)?.data.orEmpty()
+                    val date = dateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                        ?: if (dateIso == null) LocalDate.now() else null
+                    if (date == null) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Date invalide : format AAAA-MM-JJ requis.")))
+                    }
+                    when (val match = matchAgentTitle(latestHabits, habitQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune habitude trouvée pour '$habitQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs habitudes correspondent; précisez le nom exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            val habit = match.item
+                            val wasCompleted = date.toString() in habit.completedDates
+                            repository.toggleHabitForDate(currentUserId, habit, date.toString())
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "title" to JsonPrimitive(habit.title),
+                                "dateIso" to JsonPrimitive(date.toString()),
+                                "completed" to JsonPrimitive(!wasCompleted)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun deleteHabit(habitQuery: String): JsonObject {
+                    val latestHabits = (habitsState.value as? UiState.Success)?.data.orEmpty()
+                    when (val match = matchAgentTitle(latestHabits, habitQuery, { it.title }, requireExact = true)) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune habitude trouvée pour '$habitQuery' (nom exact requis).")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs habitudes portent ce nom exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.deleteHabit(currentUserId, match.item.id)
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "deletedTitle" to JsonPrimitive(match.item.title)
+                            ))
+                        }
+                    }
+                }
+
+                override suspend fun listLibrary(): JsonObject {
+                    val folders = (libraryFoldersState.value as? UiState.Success)?.data.orEmpty()
+                    val items = (libraryItemsState.value as? UiState.Success)?.data.orEmpty()
+                    val folderNames = folders.associate { folder -> folder.id to folder.name }
+                    return JsonObject(mapOf(
+                        "folders" to JsonArray(folders.take(30).map { folder ->
+                            JsonObject(mapOf(
+                                "name" to JsonPrimitive(folder.name),
+                                "kind" to JsonPrimitive(folder.kind)
+                            ))
+                        }),
+                        "items" to JsonArray(items.take(40).map { item ->
+                            JsonObject(mapOf(
+                                "title" to JsonPrimitive(item.title),
+                                "category" to JsonPrimitive(item.category),
+                                "folder" to JsonPrimitive(folderNames[item.folderId] ?: ""),
+                                "source" to JsonPrimitive(item.source),
+                                "createdAt" to JsonPrimitive(item.createdAt?.toDate()?.toInstant()?.toString() ?: "")
+                            ))
+                        }),
+                        "itemCount" to JsonPrimitive(items.size)
+                    ))
+                }
+
+                override suspend fun addLibraryItem(
+                    title: String,
+                    textContent: String,
+                    category: String?,
+                    folderName: String?
+                ): JsonObject {
+                    if (title.isBlank() || textContent.isBlank()) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Le titre et le contenu sont obligatoires.")))
+                    }
+                    val folderId = if (!folderName.isNullOrBlank()) {
+                        val folders = (libraryFoldersState.value as? UiState.Success)?.data.orEmpty()
+                        val existing = folders.firstOrNull { it.name.equals(folderName.trim(), ignoreCase = true) }
+                        existing?.id ?: repository.createLibraryFolder(currentUserId, folderName.trim().take(80), LibraryFolderKind.AGENT.key)
+                    } else ""
+                    val id = repository.createLibraryItem(
+                        userId = currentUserId,
+                        folderId = folderId,
+                        title = title.trim().take(120),
+                        category = LibraryItemCategory.sanitize(category),
+                        source = LibraryItemSource.AGENT.key,
+                        mimeType = "markdown",
+                        textContent = textContent.take(20000),
+                        fileName = ""
+                    )
+                    return JsonObject(mapOf(
+                        "success" to JsonPrimitive(true),
+                        "itemId" to JsonPrimitive(id),
+                        "title" to JsonPrimitive(title.trim().take(120)),
+                        "folder" to JsonPrimitive(folderName?.trim() ?: "")
+                    ))
+                }
+
+                override suspend fun listProgress(): JsonObject {
+                    val tasks = (tasksState.value as? UiState.Success)?.data ?: currentTasks
+                    val total = tasks.size
+                    val completed = tasks.count { it.completed }
+                    val pending = total - completed
+                    val highPriorityPending = tasks.count { !it.completed && it.priority == "high" }
+                    val since = LocalDate.now().minusDays(30).toString()
+                    val sessions = (sessionsState.value as? UiState.Success)?.data.orEmpty().filter { it.dateIso >= since }
+                    val focusMinutes = sessions.sumOf { it.durationMinutes }
+                    val minutesByCourse = sessions.groupBy { it.courseTitle.ifBlank { "Sans matière" } }
+                        .mapValues { (_, list) -> list.sumOf { it.durationMinutes } }
+                    val topCourses = minutesByCourse.entries
+                        .sortedByDescending { it.value }
+                        .take(10)
+                        .map { (course, minutes) -> JsonObject(mapOf(
+                            "course" to JsonPrimitive(course),
+                            "minutes" to JsonPrimitive(minutes)
+                        )) }
+                    val habits = (habitsState.value as? UiState.Success)?.data.orEmpty()
+                    val habitStreaks = habits
+                        .sortedByDescending { it.streakDays }
+                        .take(5)
+                        .map { habit -> JsonObject(mapOf(
+                            "title" to JsonPrimitive(habit.title),
+                            "streakDays" to JsonPrimitive(habit.streakDays)
+                        )) }
+                    return JsonObject(mapOf(
+                        "tasksTotal" to JsonPrimitive(total),
+                        "tasksCompleted" to JsonPrimitive(completed),
+                        "tasksPending" to JsonPrimitive(pending),
+                        "completionRate" to JsonPrimitive(if (total == 0) 0.0 else completed.toDouble() / total),
+                        "highPriorityPending" to JsonPrimitive(highPriorityPending),
+                        "focusMinutesLast30Days" to JsonPrimitive(focusMinutes),
+                        "focusSessionsLast30Days" to JsonPrimitive(sessions.size),
+                        "focusMinutesByCourse" to JsonArray(topCourses),
+                        "habitStreaks" to JsonArray(habitStreaks)
+                    ))
+                }
+
+                override suspend fun generateImage(prompt: String): JsonObject {
+                    val settings = currentAgentSettings
+                    if (!settings.imageEnabled || settings.imageProvider == "none") {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Génération désactivée. Activez-la dans Paramètres → Recherche & Images (OpenAI ou OpenRouter + clé locale).")))
+                    }
+                    val key = resolveImageKey(settings.imageProvider)
+                    return try {
+                        val images = imageGenerationRepository.generate(prompt, settings.imageProvider, key, settings.imageSize)
+                        var saved = 0
+                        for (image in images) {
+                            val title = prompt.take(60).ifBlank { "Image générée" }
+                            val content = "Image générée via ${settings.imageProvider} — prompt: $prompt\nURL: ${image.url}\n${image.revisedPrompt?.let { "Prompt révisé: $it" } ?: ""}".take(800000)
+                            repository.createLibraryItem(
+                                userId = currentUserId,
+                                folderId = "",
+                                title = title,
+                                category = LibraryItemCategory.OTHER.key,
+                                source = LibraryItemSource.AGENT.key,
+                                mimeType = "text",
+                                textContent = content,
+                                fileName = ""
+                            )
+                            saved++
+                        }
+                        JsonObject(mapOf(
+                            "success" to JsonPrimitive(true),
+                            "provider" to JsonPrimitive(settings.imageProvider),
+                            "imagesSaved" to JsonPrimitive(saved)
+                        ))
+                    } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                        JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive(e.localizedMessage ?: "Génération d'image impossible.")))
+                    }
                 }
             }
 

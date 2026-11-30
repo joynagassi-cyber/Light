@@ -336,6 +336,118 @@ internal class LightKoogTools(
         "create_countdown",
         args("title" to text(title), "notes" to text(notes), "targetDateIso" to text(targetDateIso), "category" to text(category)),
     )
+
+    @Tool
+    @LLMDescription("Résumer la progression : tâches terminées vs totales, minutes Focus par matière sur 30 jours, séries d'habitudes. Sans écriture.")
+    suspend fun list_progress(): String = delegate("list_progress", args())
+
+    @Tool
+    @LLMDescription("Lister les dossiers et documents de la bibliothèque. Sans écriture.")
+    suspend fun list_library(): String = delegate("list_library", args())
+
+    @Tool
+    @LLMDescription("Ajouter un document texte à la bibliothèque (source : agent). Demande toujours une confirmation avant exécution.")
+    suspend fun add_library_item(
+        @LLMDescription("Titre du document (120 caractères maximum)")
+        title: String,
+        @LLMDescription("Contenu texte du document (20 000 caractères maximum)")
+        textContent: String,
+        @LLMDescription("Catégorie : 'course', 'reading', 'research', 'project' ou 'other', ou chaîne vide")
+        category: String = "",
+        @LLMDescription("Nom du dossier : associé s'il existe, créé sinon ; racine si chaîne vide")
+        folderName: String = "",
+    ): String = delegate(
+        "add_library_item",
+        args("title" to text(title), "textContent" to text(textContent), "category" to text(category), "folderName" to text(folderName)),
+    )
+
+    @Tool
+    @LLMDescription("Générer une image à partir d'un prompt et l'enregistrer dans la bibliothèque. Consomme des crédits fournisseur. Demande toujours une confirmation avant exécution.")
+    suspend fun generate_image(
+        @LLMDescription("Description de l'image (1 000 caractères maximum)")
+        prompt: String,
+    ): String = delegate("generate_image", args("prompt" to text(prompt)))
+
+    @Tool
+    @LLMDescription("Modifier une tâche existante. Au moins un champ modifiable est requis. Demande toujours une confirmation avant exécution.")
+    suspend fun update_task(
+        @LLMDescription("Titre exact ou mots-clés identifiant la tâche")
+        taskQuery: String,
+        @LLMDescription("Nouvelle échéance au format AAAA-MM-JJ, ou chaîne vide pour ne pas changer")
+        dueDateIso: String = "",
+        @LLMDescription("Nouvelle priorité : 'high', 'medium' ou 'low', ou chaîne vide pour ne pas changer")
+        priority: String = "",
+        @LLMDescription("Nouvelles notes (remplace les existantes), ou chaîne vide pour ne pas changer")
+        notes: String = "",
+        @LLMDescription("Nouvelle heure au format HH:mm, ou chaîne vide pour ne pas changer")
+        scheduledTime: String = "",
+        @LLMDescription("Nouvelle durée en minutes (5 à 480), ou -1 pour ne pas changer")
+        estimatedMinutes: Int = -1,
+    ): String = delegate(
+        "update_task",
+        args(
+            "taskQuery" to text(taskQuery),
+            "dueDateIso" to text(dueDateIso),
+            "priority" to text(priority),
+            "notes" to if (notes.isEmpty()) null else JsonPrimitive(notes),
+            "scheduledTime" to text(scheduledTime),
+            "estimatedMinutes" to estimatedMinutes.takeIf { it in 5..480 }?.let(::JsonPrimitive),
+        ),
+    )
+
+    @Tool
+    @LLMDescription("Modifier un projet : description, dates ou statut. Au moins un champ modifiable est requis. Demande toujours une confirmation avant exécution.")
+    suspend fun update_project(
+        @LLMDescription("Titre exact ou mots-clés identifiant le projet")
+        projectQuery: String,
+        @LLMDescription("Nouvelle description (remplace l'existante), ou chaîne vide pour ne pas changer")
+        description: String = "",
+        @LLMDescription("Nouvelle date de début au format AAAA-MM-JJ, ou chaîne vide pour ne pas changer")
+        startDateIso: String = "",
+        @LLMDescription("Nouvelle échéance au format AAAA-MM-JJ, ou chaîne vide pour ne pas changer")
+        dueDateIso: String = "",
+        @LLMDescription("Nouveau statut : 'active', 'on_hold' ou 'completed', ou chaîne vide pour ne pas changer")
+        status: String = "",
+    ): String = delegate(
+        "update_project",
+        args(
+            "projectQuery" to text(projectQuery),
+            "description" to if (description.isEmpty()) null else JsonPrimitive(description),
+            "startDateIso" to text(startDateIso),
+            "dueDateIso" to text(dueDateIso),
+            "status" to text(status),
+        ),
+    )
+
+    @Tool
+    @LLMDescription("Marquer un projet comme terminé. Demande toujours une confirmation avant exécution.")
+    suspend fun complete_project(
+        @LLMDescription("Titre exact ou mots-clés identifiant le projet")
+        projectQuery: String,
+    ): String = delegate("complete_project", args("projectQuery" to text(projectQuery)))
+
+    @Tool
+    @LLMDescription("Supprimer définitivement un projet dont le titre est exact (les tâches liées sont conservées, sans projet). Demande toujours une confirmation avant exécution.")
+    suspend fun delete_project(
+        @LLMDescription("Titre exact du projet à supprimer")
+        projectQuery: String,
+    ): String = delegate("delete_project", args("projectQuery" to text(projectQuery)))
+
+    @Tool
+    @LLMDescription("Cocher ou décocher une habitude pour une date (aujourd'hui par défaut). Demande toujours une confirmation avant exécution.")
+    suspend fun toggle_habit(
+        @LLMDescription("Nom exact ou mots-clés identifiant l'habitude")
+        habitQuery: String,
+        @LLMDescription("Date au format AAAA-MM-JJ, ou chaîne vide pour aujourd'hui")
+        dateIso: String = "",
+    ): String = delegate("toggle_habit", args("habitQuery" to text(habitQuery), "dateIso" to text(dateIso)))
+
+    @Tool
+    @LLMDescription("Supprimer définitivement une habitude dont le nom est exact. Demande toujours une confirmation avant exécution.")
+    suspend fun delete_habit(
+        @LLMDescription("Nom exact de l'habitude à supprimer")
+        habitQuery: String,
+    ): String = delegate("delete_habit", args("habitQuery" to text(habitQuery)))
 }
 
 /** Streaming tool-calling loop: each LLM call streams frames to the UI; tool calls are executed sequentially. */

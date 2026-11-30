@@ -113,6 +113,15 @@ internal data class AgentToolSpec(
         // Both strings are strict, calendar-validated ISO dates by this point.
         if (name == "create_project" && (args.getValue("startDateIso") as JsonPrimitive).content >
             (args.getValue("dueDateIso") as JsonPrimitive).content) return "dueDateIso"
+        if (name == "update_project") {
+            val start = (args["startDateIso"] as? JsonPrimitive)?.content
+            val due = (args["dueDateIso"] as? JsonPrimitive)?.content
+            if (start != null && due != null && start > due) return "dueDateIso"
+        }
+        if (name == "update_task") {
+            val changes = listOf("dueDateIso", "priority", "notes", "scheduledTime", "estimatedMinutes")
+            if (changes.none { it in args }) return "dueDateIso"
+        }
         if (name == "composio_execute") {
             val raw = (args["argumentsJson"] as? JsonPrimitive)?.content?.trim().orEmpty()
             if (raw.isNotEmpty()) {
@@ -137,6 +146,7 @@ internal data class AgentToolSpec(
 
 internal object AgentToolContract {
     private val priorities = listOf("high", "medium", "low")
+    private val projectStatuses = listOf("active", "on_hold", "completed")
     private fun text(label: String, max: Int, optional: Boolean = false, blank: Boolean = optional) = ToolField(ToolText(max, blank = blank), label, optional)
     private fun date(label: String, optional: Boolean = false, blank: Boolean = false) = ToolField(ToolText(10, blank = blank, format = TextFormat.DATE), "$label (AAAA-MM-JJ)", optional)
     private fun choices(label: String, values: List<String>, optional: Boolean = false) = ToolField(ToolText(values.maxOf { it.length }, values), label, optional)
@@ -149,6 +159,14 @@ internal object AgentToolContract {
         AgentToolSpec("list_tasks", AgentCapabilities.READ_TASKS, "Consulter le planning.", false, mapOf(
             "filter" to choices("Statut", listOf("all", "pending", "completed", "high")), "dateIso" to date("Date", optional = true))),
         AgentToolSpec("list_study_data", AgentCapabilities.READ_STUDY_DATA, "Consulter les matières, projets, habitudes et échéances.", false),
+        AgentToolSpec("list_progress", AgentCapabilities.READ_STUDY_DATA, "Résumer la progression : tâches terminées vs totales, minutes Focus par matière sur 30 jours, séries d'habitudes. Sans écriture.", false),
+        AgentToolSpec("list_library", AgentCapabilities.READ_STUDY_DATA, "Lister les dossiers et documents de la bibliothèque. Sans écriture.", false),
+        mutation("add_library_item", AgentCapabilities.MANAGE_LIBRARY, "Ajouter un document texte à la bibliothèque (source : agent).",
+            "title" to text("Titre du document", 120), "textContent" to text("Contenu texte du document (20 000 caractères max)", 20000),
+            "category" to choices("Catégorie", listOf("course", "reading", "research", "project", "other"), optional = true),
+            "folderName" to text("Nom du dossier (créé si absent)", 80, true)),
+        mutation("generate_image", AgentCapabilities.GENERATE_IMAGES, "Générer une image à partir d'un prompt et l'enregistrer dans la bibliothèque. Consomme des crédits fournisseur.",
+            "prompt" to text("Description de l'image (1 000 caractères max)", 1000)),
         AgentToolSpec("present_study_plan", AgentCapabilities.SHOW_STUDY_PLAN, "Afficher un aperçu Compose sans écriture.", false, mapOf(
             "title" to text("Titre du plan", 100), "summary" to text("Résumé", 500),
             "items" to ToolField(ToolRows(mapOf("title" to text("Étape", 100), "detail" to text("Détail", 240, blank = true),
@@ -163,6 +181,18 @@ internal object AgentToolContract {
         mutation("delete_task", AgentCapabilities.DELETE_TASKS, "Supprimer une tâche dont le titre est exact.", "taskQuery" to text("Titre exact", 140)),
         mutation("add_course", AgentCapabilities.MANAGE_COURSES, "Ajouter une matière.", "code" to text("Code", 20), "title" to text("Intitulé", 100),
             "professor" to text("Enseignant", 80, true), "targetHours" to int("Volume horaire", 1..200, true)),
+        mutation("update_task", AgentCapabilities.UPDATE_TASKS, "Modifier une tâche existante (échéance, priorité, notes, heure ou durée).",
+            "taskQuery" to text("Titre ou mots-clés", 140), "dueDateIso" to date("Nouvelle échéance", optional = true),
+            "priority" to choices("Priorité", priorities, optional = true), "notes" to text("Notes (remplace les notes existantes)", 500, optional = true),
+            "scheduledTime" to ToolField(ToolText(5, format = TextFormat.TIME), "Nouvelle heure HH:mm", optional = true),
+            "estimatedMinutes" to int("Nouvelle durée en minutes", 5..480, optional = true)),
+        mutation("update_project", AgentCapabilities.MANAGE_PROJECTS, "Modifier un projet (description, dates ou statut active/on_hold/completed).",
+            "projectQuery" to text("Titre ou mots-clés du projet", 140), "description" to text("Description (remplace l'existante)", 500, optional = true, blank = true),
+            "startDateIso" to date("Nouveau début", optional = true), "dueDateIso" to date("Nouvelle échéance", optional = true),
+            "status" to choices("Statut", projectStatuses, optional = true)),
+        mutation("complete_project", AgentCapabilities.MANAGE_PROJECTS, "Marquer un projet comme terminé.", "projectQuery" to text("Titre ou mots-clés du projet", 140)),
+        mutation("delete_project", AgentCapabilities.DELETE_PROJECTS, "Supprimer un projet dont le titre est exact (les tâches liées sont conservées, sans projet).",
+            "projectQuery" to text("Titre exact", 140)),
         mutation("create_project", AgentCapabilities.MANAGE_PROJECTS, "Créer un projet.", "title" to text("Titre", 120),
             "description" to text("Description", 500, true), "startDateIso" to date("Début"), "dueDateIso" to date("Échéance")),
         mutation("set_gradient_theme", AgentCapabilities.CHANGE_THEME, "Changer le dégradé Light.", "gradientId" to choices("Dégradé", AGENT_GRADIENT_IDS)),
@@ -170,6 +200,9 @@ internal object AgentToolContract {
             "mode" to choices("Mode", listOf("pomodoro", "deep_code", "short_break", "stopwatch")), "taskTitle" to text("Intitulé de session", 120, true)),
         mutation("create_habit", AgentCapabilities.MANAGE_HABITS, "Ajouter une habitude.", "title" to text("Nom", 80),
             "subtitle" to text("Description", 140, true), "category" to choices("Catégorie", HabitCategory.entries.map { it.key }, true)),
+        mutation("toggle_habit", AgentCapabilities.MANAGE_HABITS, "Cocher ou décocher une habitude pour une date (aujourd'hui par défaut).",
+            "habitQuery" to text("Nom ou mots-clés de l'habitude", 140), "dateIso" to date("Date", optional = true)),
+        mutation("delete_habit", AgentCapabilities.DELETE_HABITS, "Supprimer une habitude dont le nom est exact.", "habitQuery" to text("Nom exact", 140)),
         mutation("create_countdown", AgentCapabilities.MANAGE_COUNTDOWNS, "Ajouter une échéance.", "title" to text("Nom", 100),
             "notes" to text("Notes", 300, true), "targetDateIso" to date("Date cible"), "category" to choices("Catégorie", CountdownCategory.entries.map { it.key }, true)),
         AgentToolSpec("web_search", AgentCapabilities.WEB_SEARCH, "Rechercher sur le web (Tavily/Exa, opt-in). Renvoie titre, url et extrait avec attribution.", false, mapOf(

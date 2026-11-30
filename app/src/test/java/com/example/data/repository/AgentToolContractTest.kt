@@ -17,15 +17,25 @@ class AgentToolContractTest {
     private val fixtures = mapOf(
         "list_tasks" to ("listTasks" to """{"filter":"pending","dateIso":"2026-11-19"}"""),
         "list_study_data" to ("listStudyData" to "{}"),
+        "list_progress" to ("listProgress" to "{}"),
+        "list_library" to ("listLibrary" to "{}"),
+        "add_library_item" to ("addLibraryItem" to """{"title":"Résumé","textContent":"Contenu de test","category":"course","folderName":"Agent"}"""),
+        "generate_image" to ("generateImage" to """{"prompt":"un chat sur un vélo"}"""),
         "present_study_plan" to ("presentStudyPlan" to """{"title":"Plan","summary":"Résumé","items":[{"title":"Lire","detail":"Chapitre 1","dateIso":"","estimatedMinutes":0,"priority":"medium"}]}"""),
         "create_task" to ("createTask" to """{"title":"Lire","courseCode":"","category":"revision","priority":"high","dueDateIso":"2026-11-19","estimatedMinutes":25}"""),
         "complete_task" to ("completeTask" to """{"taskQuery":"Lire"}"""),
         "delete_task" to ("deleteTask" to """{"taskQuery":"Lire"}"""),
         "add_course" to ("addCourse" to """{"code":"INF-101","title":"Algorithmique"}"""),
         "create_project" to ("createProject" to """{"title":"Rapport","startDateIso":"2026-11-18","dueDateIso":"2026-11-20"}"""),
+        "update_task" to ("updateTask" to """{"taskQuery":"Lire","priority":"high","dueDateIso":"2026-11-19"}"""),
+        "update_project" to ("updateProject" to """{"projectQuery":"Rapport","status":"on_hold","dueDateIso":"2026-11-21"}"""),
+        "complete_project" to ("completeProject" to """{"projectQuery":"Rapport"}"""),
+        "delete_project" to ("deleteProject" to """{"projectQuery":"Rapport"}"""),
         "set_gradient_theme" to ("setGradientTheme" to """{"gradientId":"aurore_lavande"}"""),
         "start_focus_timer" to ("startFocusTimer" to """{"mode":"pomodoro"}"""),
         "create_habit" to ("createHabit" to """{"title":"Lire"}"""),
+        "toggle_habit" to ("toggleHabit" to """{"habitQuery":"Lire","dateIso":"2026-11-19"}"""),
+        "delete_habit" to ("deleteHabit" to """{"habitQuery":"Lire"}"""),
         "create_countdown" to ("createCountdown" to """{"title":"Examen","targetDateIso":"2026-11-20"}"""),
         "web_search" to ("webSearch" to """{"query":"révision espacée","maxResults":3}"""),
         "fetch_page" to ("fetchPage" to """{"url":"https://example.org/article"}"""),
@@ -76,5 +86,19 @@ class AgentToolContractTest {
         assertFalse(agentToolResultSucceeded(rejected))
         assertNotNull(rejected["cancelled"])
         assertEquals(listOf("requestApproval"), calls)
+    }
+
+    @Test fun crossFieldRulesBlockInvalidUpdates() = runBlocking {
+        val repo = AiAgentRepository()
+        val calls = mutableListOf<String>()
+        val executor = fakeExecutor(calls, true)
+        val caps = AgentCapabilities.all.map { it.first }.toSet()
+        // update_task without any change field is refused before reaching the executor.
+        val noChange = Json.parseToJsonElement("""{"taskQuery":"Lire"}""").jsonObject
+        assertFalse(agentToolResultSucceeded(repo.executeTool("update_task", noChange, executor, caps).first))
+        // update_project with an inverted range is refused before reaching the executor.
+        val inverted = Json.parseToJsonElement("""{"projectQuery":"Rapport","startDateIso":"2026-12-01","dueDateIso":"2026-11-01"}""").jsonObject
+        assertFalse(agentToolResultSucceeded(repo.executeTool("update_project", inverted, executor, caps).first))
+        assertEquals(emptyList<String>(), calls)
     }
 }

@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -189,7 +191,7 @@ private enum class LightTab(
     PROGRESS("progress", R.string.nav_progress, Icons.Rounded.BarChart, Icons.Rounded.BarChart),
     HABITS("habits", R.string.nav_habits, Icons.Rounded.SelfImprovement, Icons.Rounded.SelfImprovement),
     COUNTDOWN("countdown", R.string.nav_countdown, Icons.Rounded.Event, Icons.Rounded.Event),
-    PROJECTS("projects", R.string.nav_projects, Icons.Rounded.ViewKanban, Icons.Rounded.ViewKanban),
+    PROJECTS("projects", R.string.nav_projects, Icons.Rounded.ViewColumn, Icons.Rounded.ViewColumn),
     FOCUS_PROFILES("focus_profiles", R.string.nav_focus_profiles, Icons.Rounded.School, Icons.Rounded.School),
     FOCUS_ANALYTICS("focus_analytics", R.string.nav_focus_analytics, Icons.Rounded.Insights, Icons.Rounded.Insights),
     MORE("more", R.string.nav_more, Icons.Rounded.Explore, Icons.Rounded.Explore)
@@ -601,7 +603,7 @@ private fun AuthenticatedStudyShell(
                 MoreSubPage.HABITS to Icons.Rounded.SelfImprovement,
                 MoreSubPage.COUNTDOWN to Icons.Rounded.Event,
                 MoreSubPage.SEARCH to Icons.Rounded.Search,
-                MoreSubPage.PROJECTS to Icons.Rounded.ViewKanban,
+                MoreSubPage.PROJECTS to Icons.Rounded.ViewColumn,
             )
             val pendingCount = tasks.count { !it.completed }
 

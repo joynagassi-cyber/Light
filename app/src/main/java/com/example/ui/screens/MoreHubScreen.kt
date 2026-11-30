@@ -21,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
@@ -140,7 +140,7 @@ fun MoreHubScreen(
         ),
         IndexedPageRow(
             page = MoreSubPage.PROJECTS,
-            icon = Icons.Rounded.DateRange,
+            icon = Icons.Rounded.ViewColumn,
             color = AppleIndigo,
             badge = if (pendingTasksCount > 0) "$pendingTasksCount" else null
         ),

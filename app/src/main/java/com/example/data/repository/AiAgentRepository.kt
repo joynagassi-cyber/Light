@@ -119,6 +119,7 @@ interface StudyAgentToolExecutor {
         scheduledTime: String?,
         estimatedMinutes: Int?
     ): JsonObject
+    suspend fun setTaskQuadrant(taskQuery: String, quadrant: Int): JsonObject
     suspend fun addCourse(
         code: String,
         title: String,
@@ -572,6 +573,18 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 "Nom" to args.str("title", "Nouvelle échéance").trim().take(100), "Date" to args.str("targetDateIso", "").trim(),
                 "Catégorie" to CountdownCategory.sanitizeKey(args.str("category", "exam")), "Notes" to args.str("notes", "").trim().take(300)
             ))
+            "set_task_quadrant" -> AgentActionApproval(toolName = name, title = "Classer une tâche (Eisenhower)", details = details(
+                "Titre demandé" to args.str("taskQuery", "").trim(),
+                "Quadrant" to args.str("quadrant", "").let { q ->
+                    when (q) {
+                        "1" -> "I — Urgent et important"
+                        "2" -> "II — Important, non urgent"
+                        "3" -> "III — Urgent, non important"
+                        "4" -> "IV — Ni urgent ni important"
+                        else -> q
+                    }
+                }
+            ))
             "update_task" -> AgentActionApproval(toolName = name, title = "Modifier une tâche", details = details(
                 "Titre demandé" to args.str("taskQuery", "").trim(),
                 "Échéance" to args.strOrNull("dueDateIso").orEmpty(),
@@ -829,6 +842,13 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 val query = args.str("courseQuery", "")
                 val res = executor.deleteCourse(query)
                 res to if (agentToolResultSucceeded(res)) "Matière supprimée" else "Matière introuvable ou non supprimée"
+            }
+
+            "set_task_quadrant" -> {
+                val query = args.str("taskQuery", "")
+                val quadrant = args["quadrant"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 4) ?: 0
+                val res = executor.setTaskQuadrant(query, quadrant)
+                res to if (agentToolResultSucceeded(res)) "Quadrant mis à jour" else "Tâche introuvable ou quadrant non mis à jour"
             }
 
             "update_task" -> {

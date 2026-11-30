@@ -2168,6 +2168,31 @@ class StudyViewModel(
                     }
                 }
 
+                override suspend fun setTaskQuadrant(taskQuery: String, quadrant: Int): JsonObject {
+                    if (quadrant !in 1..4) {
+                        return JsonObject(mapOf("success" to JsonPrimitive(false), "error" to JsonPrimitive("Quadrant invalide : 1 à 4.")))
+                    }
+                    val latestTasks = (tasksState.value as? UiState.Success)?.data ?: currentTasks
+                    when (val match = matchAgentTitle(latestTasks, taskQuery, { it.title })) {
+                        AgentTitleMatch.None ->
+                            return JsonObject(mapOf("success" to JsonPrimitive(false), "reason" to JsonPrimitive("Aucune tâche trouvée pour '$taskQuery'.")))
+                        is AgentTitleMatch.Ambiguous ->
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(false),
+                                "reason" to JsonPrimitive("Plusieurs tâches correspondent; précisez le titre exact."),
+                                "matches" to JsonArray(match.titles.map { JsonPrimitive(it) })
+                            ))
+                        is AgentTitleMatch.Unique -> {
+                            repository.updateTaskQuadrant(currentUserId, match.item.id, quadrant.toLong())
+                            return JsonObject(mapOf(
+                                "success" to JsonPrimitive(true),
+                                "title" to JsonPrimitive(match.item.title),
+                                "quadrant" to JsonPrimitive(quadrant)
+                            ))
+                        }
+                    }
+                }
+
                 override suspend fun updateTask(
                     taskQuery: String,
                     dueDateIso: String?,

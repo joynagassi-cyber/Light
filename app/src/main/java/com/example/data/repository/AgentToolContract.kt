@@ -200,6 +200,8 @@ internal object AgentToolContract {
             "courseQuery" to text("Code, intitulé ou mots-clés de la matière", 100), "grade" to text("Nouvelle moyenne entre 0 et 20, ex : 14.5", 5)),
         mutation("delete_course", AgentCapabilities.DELETE_COURSES, "Supprimer une matière dont le code ou l'intitulé est exact (les tâches sont conservées).",
             "courseQuery" to text("Code ou intitulé exact", 100)),
+        mutation("set_task_quadrant", AgentCapabilities.UPDATE_TASKS, "Classer une tâche dans la matrice Eisenhower (1 = urgent et important, 2 = important non urgent, 3 = urgent non important, 4 = ni urgent ni important).",
+            "taskQuery" to text("Titre ou mots-clés", 140), "quadrant" to int("Quadrant", 1..4)),
         mutation("update_task", AgentCapabilities.UPDATE_TASKS, "Modifier une tâche existante (échéance, priorité, notes, heure ou durée).",
             "taskQuery" to text("Titre ou mots-clés", 140), "dueDateIso" to date("Nouvelle échéance", optional = true),
             "priority" to choices("Priorité", priorities, optional = true), "notes" to text("Notes (remplace les notes existantes)", 500, optional = true),

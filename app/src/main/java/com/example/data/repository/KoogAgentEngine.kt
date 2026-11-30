@@ -369,6 +369,15 @@ internal class LightKoogTools(
     ): String = delegate("generate_image", args("prompt" to text(prompt)))
 
     @Tool
+    @LLMDescription("Classer une tâche dans la matrice Eisenhower (1 = urgent et important, 2 = important non urgent, 3 = urgent non important, 4 = ni urgent ni important). Demande toujours une confirmation avant exécution.")
+    suspend fun set_task_quadrant(
+        @LLMDescription("Titre exact ou mots-clés identifiant la tâche")
+        taskQuery: String,
+        @LLMDescription("Quadrant : 1, 2, 3 ou 4")
+        quadrant: Int,
+    ): String = delegate("set_task_quadrant", args("taskQuery" to text(taskQuery), "quadrant" to JsonPrimitive(quadrant)))
+
+    @Tool
     @LLMDescription("Modifier une tâche existante. Au moins un champ modifiable est requis. Demande toujours une confirmation avant exécution.")
     suspend fun update_task(
         @LLMDescription("Titre exact ou mots-clés identifiant la tâche")

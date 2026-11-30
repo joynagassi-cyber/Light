@@ -33,6 +33,7 @@ class AgentToolContractTest {
         "add_course" to ("addCourse" to """{"code":"INF-101","title":"Algorithmique"}"""),
         "create_project" to ("createProject" to """{"title":"Rapport","startDateIso":"2026-11-18","dueDateIso":"2026-11-20"}"""),
         "update_task" to ("updateTask" to """{"taskQuery":"Lire","priority":"high","dueDateIso":"2026-11-19"}"""),
+        "set_task_quadrant" to ("setTaskQuadrant" to """{"taskQuery":"Lire","quadrant":2}"""),
         "update_project" to ("updateProject" to """{"projectQuery":"Rapport","status":"on_hold","dueDateIso":"2026-11-21"}"""),
         "complete_project" to ("completeProject" to """{"projectQuery":"Rapport"}"""),
         "delete_project" to ("deleteProject" to """{"projectQuery":"Rapport"}"""),

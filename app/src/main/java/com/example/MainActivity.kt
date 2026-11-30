@@ -93,6 +93,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -419,6 +420,7 @@ private fun AuthenticatedStudyShell(
     var showGradientSheet by remember { mutableStateOf(false) }
     var showTaskCreation by rememberSaveable { mutableStateOf(false) }
     var showSettingsOverlay by rememberSaveable { mutableStateOf(false) }
+    val composioUserId by produceState(initialValue = "") { value = viewModel.composioUserId() }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var profileOpenedFromAvatar by rememberSaveable { mutableStateOf(false) }
     val backFromSettingsPage: () -> Unit = {
@@ -1478,6 +1480,7 @@ private fun AuthenticatedStudyShell(
                             onUpdateComposio = viewModel::updateComposio,
                             onRefreshComposio = viewModel::refreshComposioConnections,
                             composioStatus = composioStatus,
+                            composioUserId = composioUserId,
                             modifier = Modifier
                                 .widthIn(max = 760.dp)
                                 .fillMaxSize()

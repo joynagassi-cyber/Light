@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -82,6 +87,7 @@ fun ComposioSettingsSection(
     status: String?,
     onUpdateComposio: (enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String?, clearKey: Boolean) -> Unit,
     onRefreshComposio: () -> Unit,
+    composioUserId: String = "",
 ) {
     var enabled by remember(settings.composioEnabled) { mutableStateOf(settings.composioEnabled) }
     var googleSuper by remember(settings.composioGoogleSuperEnabled) { mutableStateOf(settings.composioGoogleSuperEnabled) }
@@ -89,6 +95,7 @@ fun ComposioSettingsSection(
     var apiKey by remember { mutableStateOf("") }
     var clearKey by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
 
     fun accountHint(account: String): String =
         if (account.isBlank()) "Aucun compte détecté — touchez « Rafraîchir » après connexion." else "Compte : ${account.take(16)}…"
@@ -96,9 +103,31 @@ fun ComposioSettingsSection(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
         Text("Connecteurs (Composio)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio (https://composio.dev) pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. Clé API chiffrée sur l'appareil, jamais journalisée. Connectez vos comptes dans le tableau de bord Composio, puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
+            "Expérimental, désactivé par défaut. Light peut découvrir puis exécuter des outils Composio (https://composio.dev) pour deux connecteurs : Google Super (Calendar, Drive, Gmail, Docs…) et Notion. Clé API chiffrée sur l'appareil, jamais journalisée. Connectez vos comptes dans le tableau de bord Composio AVEC le même identifiant ci-dessous, puis touchez « Rafraîchir les connexions ». Chaque exécution d'outil par l'assistant exige votre confirmation explicite.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Identifiant de connexion (user_id)", style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(
+                    text = composioUserId.ifBlank { "Généré à la première connexion…" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag("composio_userid_text")
+                )
+                Text(
+                    "Dans le dashboard Composio, créez vos connexions avec cet identifiant comme entity id, sinon « Rafraîchir les connexions » ne renverra rien.",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = { if (composioUserId.isNotBlank()) clipboard.setText(AnnotatedString(composioUserId)) },
+                enabled = composioUserId.isNotBlank(),
+                modifier = Modifier.testTag("composio_userid_copy")
+            ) {
+                Icon(Icons.Rounded.ContentCopy, contentDescription = "Copier l'identifiant")
+            }
+        }
         OutlinedTextField(
             value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
             label = { Text("Clé API Composio") },

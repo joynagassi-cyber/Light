@@ -172,6 +172,7 @@ fun SettingsScreen(
     onUpdateComposio: (Boolean, Boolean, Boolean, String?, Boolean) -> Unit = { _, _, _, _, _ -> },
     onRefreshComposio: () -> Unit = {},
     composioStatus: String? = null,
+    composioUserId: String = "",
     onOpenNavigationLayout: (() -> Unit)? = null,
     onOpenCapabilities: (() -> Unit)? = null,
     onOpenProfile: (() -> Unit)? = null,
@@ -540,7 +541,8 @@ fun SettingsScreen(
                     settings = appSettings,
                     status = composioStatus,
                     onUpdateComposio = onUpdateComposio,
-                    onRefreshComposio = onRefreshComposio
+                    onRefreshComposio = onRefreshComposio,
+                    composioUserId = composioUserId
                 )
             }
         }

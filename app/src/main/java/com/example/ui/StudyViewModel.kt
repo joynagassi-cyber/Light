@@ -2137,6 +2137,9 @@ class StudyViewModel(
     private val _composioStatus = MutableStateFlow<String?>(null)
     val composioStatus: StateFlow<String?> = _composioStatus.asStateFlow()
 
+    /** Identifiant Composio stable de l'appareil (entity id à utiliser dans le dashboard Composio). */
+    suspend fun composioUserId(): String = themePreferencesStore.composioUserId()
+
     fun updateComposio(enabled: Boolean, googleSuperEnabled: Boolean, notionEnabled: Boolean, apiKey: String? = null, clearKey: Boolean = false) {
         viewModelScope.launch {
             themePreferencesStore.updateComposioSettings(enabled, googleSuperEnabled, notionEnabled)

@@ -51,7 +51,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -85,19 +84,10 @@ import com.example.data.repository.AgentActionApproval
 import com.example.data.repository.AgentTurnProgress
 import com.example.data.repository.AgentChatMessage
 import com.example.ui.components.AgentMessageDocumentReader
+import com.example.ui.components.AgentMessageFeed
 import com.example.ui.components.AgentSkillPicker
 import com.example.ui.components.AgentThreadsDrawerSheet
-import com.example.ui.components.LIGHT_INSTALL_ID
-import com.example.ui.components.LIGHT_USER_ID
-import com.example.ui.components.LightAgentComponentFactory
-import com.example.ui.components.LightAgentSnapshot
 import com.example.a2ui.LocalA2uiActionHandler
-import com.example.ui.components.LightAgentTransport
-import io.getstream.chat.android.ai.compose.conversation.rememberAIConversationState
-import io.getstream.chat.android.ai.compose.ui.component.AIConversation
-import io.getstream.chat.android.ai.compose.ui.component.AIToolApprover
-import io.getstream.chat.android.ai.compose.ui.component.LocalChatAiComponentFactory
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.ui.theme.AppleRose
 import com.example.ui.theme.LocalLightGradient
 import com.example.ui.theme.appBrush
@@ -200,7 +190,7 @@ fun AgentChatScreen(
     var searchQuery by remember(activeThreadId) { mutableStateOf("") }
     var imagePrompt by remember(activeThreadId) { mutableStateOf("") }
     var imageFolderId by remember { mutableStateOf("") }
-    var saveLibraryTarget by remember { mutableStateOf<com.example.ui.components.LightAgentMessage?>(null) }
+    var saveLibraryTarget by remember { mutableStateOf<AgentChatMessage?>(null) }
     val libraryFolders = (libraryFoldersState as? UiState.Success)?.data.orEmpty()
     val draftToken = remember(activeThreadId) { Any() }
     var documentPickerOwner by remember { mutableStateOf<Any?>(null) }
@@ -232,34 +222,9 @@ fun AgentChatScreen(
         }
     }
 
-    val agentSnapshots = remember { MutableStateFlow(LightAgentSnapshot(emptyList(), null, null)) }
-    LaunchedEffect(messages, pendingAction, liveProgress) {
-        agentSnapshots.value = LightAgentSnapshot(messages, pendingAction, liveProgress)
-    }
-    val busyRef = rememberUpdatedState(isBusy)
+    val saveToLibraryEnabled = onSaveToLibrary != null
     val sendRef = rememberUpdatedState(onSendMessage)
     val stopRef = rememberUpdatedState(onStopAgentTurn)
-    val transport = remember {
-        LightAgentTransport(
-            snapshots = agentSnapshots,
-            sendFn = { prompt, visible, skill -> sendRef.value(prompt, visible, skill) },
-            busyProvider = { busyRef.value },
-            stopFn = { stopRef.value() },
-        )
-    }
-    val approver = remember(onResolveAgentAction, scope) {
-        AIToolApprover(LIGHT_USER_ID, LIGHT_INSTALL_ID, scope) { call, allowed ->
-            onResolveAgentAction(call.id, allowed)
-        }
-    }
-    val conversationState = rememberAIConversationState(transport, approver)
-    val saveToLibraryEnabled = onSaveToLibrary != null
-    val lightFactory = remember(saveToLibraryEnabled) {
-        LightAgentComponentFactory(
-            onOpenDocument = { openDocumentId = it },
-            onSaveToLibrary = if (saveToLibraryEnabled) { message -> saveLibraryTarget = message } else null,
-        )
-    }
 
     val quickPrompts = listOf(
         Icons.Rounded.Search to "Quelles sont les tâches à accomplir",
@@ -273,7 +238,6 @@ fun AgentChatScreen(
     val a2uiActionHandler = remember { { json: String -> sendRef.value(json, "Action sur l’interface", null) } }
     val chatContent: @Composable () -> Unit = {
         CompositionLocalProvider(
-            LocalChatAiComponentFactory provides lightFactory,
             LocalA2uiActionHandler provides a2uiActionHandler,
         ) {
         Column(
@@ -416,45 +380,23 @@ fun AgentChatScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Messages (Stream AI Compose)
-        AIConversation(
-                state = conversationState,
+        // Messages (fil natif Light)
+        AgentMessageFeed(
+                messages = messages,
+                approval = pendingAction,
+                progress = liveProgress,
+                isBusy = isBusy,
+                onResolveApproval = onResolveAgentAction,
+                onOpenDocument = { openDocumentId = it },
+                onSaveToLibrary = if (saveToLibraryEnabled) { message -> saveLibraryTarget = message } else null,
+                onRetry = {
+                    messages.lastOrNull { it.isUser }?.text?.takeIf { it.isNotBlank() }?.let { prompt ->
+                        onSendMessage(prompt, prompt, null)
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                footer = {
-                    val error by conversationState.error.collectAsState()
-                    error?.let { failure ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f))
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                failure.message ?: "La réponse a échoué. Vérifiez votre connexion ou la configuration du fournisseur.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            TextButton(
-                                onClick = { conversationState.retry() },
-                                modifier = Modifier.testTag("agent_retry_button")
-                            ) {
-                                Text("Réessayer", color = MaterialTheme.colorScheme.onErrorContainer)
-                            }
-                        }
-                    }
-                },
-                emptyContent = {
-                    Text(
-                        "Light Agent vous attend…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             )
 
         if (messages.size <= 1 && !isBusy) {
@@ -683,7 +625,7 @@ fun AgentChatScreen(
                 Surface(
                     onClick = {
                         if (answering) {
-                            conversationState.stop()
+                            stopRef.value()
                             return@Surface
                         }
                         if (canSend) {
@@ -692,9 +634,7 @@ fun AgentChatScreen(
                             } else {
                                 val toSend = inputText.trim()
                                 inputText = ""
-                                transport.documentPrompt = null
-                                transport.pendingSkill = selectedSkillKey
-                                conversationState.send(toSend)
+                                onSendMessage(toSend, toSend, selectedSkillKey)
                                 selectedSkillKey = null
                                 showAttachmentTray = false
                             }
@@ -775,9 +715,7 @@ fun AgentChatScreen(
             confirmButton = {
                 TextButton(enabled = !isBusy && attachedDocuments.isNotEmpty(), onClick = {
                     val agentPrompt = buildDocumentPrompt(inputText.trim(), attachedDocuments.toList())
-                    transport.documentPrompt = agentPrompt to visibleSummary
-                    transport.pendingSkill = selectedSkillKey
-                    conversationState.send(visibleSummary)
+                    onSendMessage(agentPrompt, visibleSummary, selectedSkillKey)
                     selectedSkillKey = null
                     showAttachmentTray = false
                     inputText = ""

@@ -91,6 +91,7 @@ data class AgentChatMessage(
     val isError: Boolean = false,
     val planPreview: AgentPlanPreview? = null,
     val elapsedMillis: Long? = null,
+    val reasoning: String = "",
 )
 
 interface StudyAgentToolExecutor {
@@ -165,7 +166,8 @@ data class AgentTurnResult(
     val replyText: String,
     val actions: List<AgentActionLog>,
     val inputTokens: Long? = null,
-    val outputTokens: Long? = null
+    val outputTokens: Long? = null,
+    val reasoningText: String = "",
 )
 
 internal typealias AgentProviderPost = suspend (String, String, JsonObject, String) -> JsonObject
@@ -251,7 +253,13 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                             onTextUpdate = onTextUpdate,
                             skillKey = skillKey,
                         )
-                        AgentTurnResult(includeActionOutcome(reply, executedActions), executedActions, usage.inputTokens, usage.outputTokens)
+                        AgentTurnResult(
+                            replyText = includeActionOutcome(reply, executedActions),
+                            actions = executedActions,
+                            inputTokens = usage.inputTokens,
+                            outputTokens = usage.outputTokens,
+                            reasoningText = usage.reasoningText,
+                        )
                     } else {
                         sendOpenAiCompatible(userPrompt, instructions, executor, settings, apiKey, executedActions, onActivity, onTextUpdate)
                     }
@@ -377,10 +385,11 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
         )
         currentCoroutineContext().ensureActive()
         return AgentTurnResult(
-            includeActionOutcome(reply, executedActions),
-            executedActions.toList(),
-            usage.inputTokens,
-            usage.outputTokens,
+            replyText = includeActionOutcome(reply, executedActions),
+            actions = executedActions.toList(),
+            inputTokens = usage.inputTokens,
+            outputTokens = usage.outputTokens,
+            reasoningText = usage.reasoningText,
         )
     }
 

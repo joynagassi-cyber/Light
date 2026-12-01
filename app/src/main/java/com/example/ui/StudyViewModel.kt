@@ -2778,8 +2778,12 @@ class StudyViewModel(
                 coroutineContext.ensureActive()
                 if (!_agentProgress.value.belongsTo(assistantId)) return@launch
                 val completedMessages = _agentMessages.value.map { message ->
-                    if (message.id == assistantId) message.copy(text = result.replyText, actions = result.actions,
-                        elapsedMillis = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0)) else message
+                    if (message.id == assistantId) message.copy(
+                        text = result.replyText,
+                        actions = result.actions,
+                        elapsedMillis = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0),
+                        reasoning = result.reasoningText.ifBlank { _agentProgress.value?.reasoningText.orEmpty() },
+                    ) else message
                 }
                 updateActiveThreadMessages(completedMessages, persist = true)
             } catch (e: CancellationException) {

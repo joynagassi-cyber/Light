@@ -73,7 +73,10 @@ internal data class A2uiExtraction(
     val blocks: List<A2uiBlock>,
 )
 
-private val A2UI_FENCE = Regex("```a2ui[^\\n]*\\n(.*?)(?:```|$)", RegexOption.DOT_MATCHES_ALL)
+private val A2UI_FENCE = Regex(
+    "```\\s*a2ui[^\\n\\r]*\\r?\\n(.*?)(?:```|$)",
+    setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+)
 private val LEFTOVER_BLANK_LINES = Regex("\\n{3,}")
 private val FORMAT_PLACEHOLDER = Regex("""\$\{([^}]+)\}""")
 
@@ -84,23 +87,113 @@ private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.con
 private fun JsonElement?.booleanOrNullSafe(): Boolean? = (this as? JsonPrimitive)?.booleanOrNull
 
 /**
+ * Extracts complete JSON objects/arrays even when an LLM pretty-prints A2UI JSON across
+ * multiple lines or wraps multiple messages inside a single JSON array, while still surfacing
+ * non-JSON lines cleanly as errors.
+ */
+private fun extractA2uiJsonPayloads(body: String): Pair<List<String>, List<String>> {
+    val lines = body.lines()
+    // Fast path: standard A2UI v0.9 NDJSON (one complete JSON object per non-empty line)
+    val nonEmptyLines = lines.map { it.trim() }.filter { it.isNotEmpty() }
+    if (nonEmptyLines.all { it.startsWith("{") && it.endsWith("}") }) {
+        return nonEmptyLines to emptyList()
+    }
+
+    val payloads = mutableListOf<String>()
+    val errors = mutableListOf<String>()
+    val nonJsonBuffer = StringBuilder()
+    var i = 0
+    while (i < body.length) {
+        val ch = body[i]
+        if (ch == '{' || ch == '[') {
+            if (nonJsonBuffer.isNotBlank()) {
+                nonJsonBuffer.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+                    errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${line.take(120)}"
+                }
+                nonJsonBuffer.setLength(0)
+            }
+            var depth = 0
+            var inString = false
+            var escaped = false
+            var j = i
+            var closed = false
+            while (j < body.length) {
+                val c = body[j]
+                if (inString) {
+                    if (escaped) {
+                        escaped = false
+                    } else if (c == '\\') {
+                        escaped = true
+                    } else if (c == '"') {
+                        inString = false
+                    }
+                } else {
+                    when (c) {
+                        '"' -> inString = true
+                        '{', '[' -> depth++
+                        '}', ']' -> {
+                            depth--
+                            if (depth == 0) {
+                                closed = true
+                                break
+                            }
+                        }
+                    }
+                }
+                j++
+            }
+            if (closed) {
+                val rawJson = body.substring(i, j + 1).trim()
+                if (rawJson.startsWith("[")) {
+                    val arr = runCatching { lenientJson.parseToJsonElement(rawJson) as? JsonArray }.getOrNull()
+                    if (arr != null) {
+                        arr.forEach { el ->
+                            if (el is JsonObject) payloads += el.toString()
+                            else errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${el.toString().take(120)}"
+                        }
+                    } else {
+                        errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${rawJson.take(120)}"
+                    }
+                } else {
+                    payloads += rawJson
+                }
+                i = j + 1
+            } else {
+                // Unterminated partial JSON during live streaming — wait cleanly without error spam
+                break
+            }
+        } else {
+            nonJsonBuffer.append(ch)
+            i++
+        }
+    }
+    if (nonJsonBuffer.isNotBlank()) {
+        nonJsonBuffer.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+            errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${line.take(120)}"
+        }
+    }
+    return payloads to errors
+}
+
+/**
  * Retire les blocs <code>```a2ui</code> de [text] et parse leurs messages.
  * Les lignes invalides n'interrompent pas le parsing : elles sont remontées dans
  * [A2uiBlock.errors] pour un éventuel renvoi à l'agent.
  */
 internal fun extractA2ui(text: String): A2uiExtraction {
-    if (!text.contains("```a2ui")) return A2uiExtraction(text.trim(), emptyList())
+    if (!text.contains("```") || !text.contains("a2ui", ignoreCase = true)) {
+        return A2uiExtraction(text.trim(), emptyList())
+    }
     val blocks = buildList {
         for (match in A2UI_FENCE.findAll(text)) {
             val body = match.groupValues[1]
             val messages = mutableListOf<A2uiServerMessage>()
-            val errors = mutableListOf<String>()
-            for (rawLine in body.lines()) {
-                val line = rawLine.trim()
-                if (line.isEmpty()) continue
-                val parsed = parseServerMessage(line)
+            val (payloads, syntaxErrors) = extractA2uiJsonPayloads(body)
+            val errors = syntaxErrors.toMutableList()
+            for (payload in payloads) {
+                val parsed = parseServerMessage(payload)
                 if (parsed == null) {
-                    errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${line.take(120)}"
+                    errors += "Ligne ignorée (JSON invalide ou message inconnu) : ${payload.take(120)}"
                 } else {
                     messages += parsed
                 }

@@ -170,4 +170,53 @@ class A2uiProtocolTest {
         assertEquals("/absolu", bindingPath(obj("""{"path":"/absolu"}"""), "/items/2"))
         assertNull(bindingPath(JsonPrimitive("texte")))
     }
+
+    @Test
+    fun extractionHandlesUppercaseFenceAndPrettyPrintedMultiLineJson() {
+        val text = """
+            Voici la carte :
+            ```A2UI
+            {
+              "version": "v0.9",
+              "createSurface": {
+                "surfaceId": "pretty_1",
+                "catalogId": "basic",
+                "sendDataModel": true
+              }
+            }
+            {
+              "version": "v0.9",
+              "updateComponents": {
+                "surfaceId": "pretty_1",
+                "components": [
+                  { "id": "root", "component": "Text", "text": "Bonjour" }
+                ]
+              }
+            }
+            ```
+        """.trimIndent()
+        val extraction = extractA2ui(text)
+        assertEquals("Voici la carte :", extraction.cleanText)
+        assertEquals(1, extraction.blocks.size)
+        val block = extraction.blocks.single()
+        assertEquals(0, block.errors.size)
+        assertEquals(2, block.messages.size)
+        assertEquals(listOf("pretty_1"), block.surfaceIds)
+    }
+
+    @Test
+    fun extractionHandlesJsonArrayOfMessages() {
+        val text = """
+            ```a2ui
+            [
+              {"version":"v0.9","createSurface":{"surfaceId":"arr_1","catalogId":"basic"}},
+              {"version":"v0.9","deleteSurface":{"surfaceId":"arr_1"}}
+            ]
+            ```
+        """.trimIndent()
+        val extraction = extractA2ui(text)
+        val block = extraction.blocks.single()
+        assertEquals(0, block.errors.size)
+        assertEquals(2, block.messages.size)
+    }
 }

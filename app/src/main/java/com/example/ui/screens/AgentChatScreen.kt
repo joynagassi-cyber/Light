@@ -10,11 +10,13 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -243,8 +245,9 @@ fun AgentChatScreen(
         Column(
             modifier = (if (showEmbeddedNavigationChrome) Modifier else modifier)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .padding(top = if (showEmbeddedNavigationChrome) 10.dp else 4.dp, bottom = 14.dp)
+                .imePadding()
+                .padding(horizontal = 12.dp)
+                .padding(top = if (showEmbeddedNavigationChrome) 8.dp else 4.dp, bottom = 10.dp)
         ) {
             if (showEmbeddedNavigationChrome) {
                 // Header with top-left drawer button for standalone usage/previews
@@ -364,22 +367,6 @@ fun AgentChatScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Surface(
-                onClick = { showUsageHistory = true },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.Description, contentDescription = null, tint = gradient.accentColor, modifier = Modifier.size(16.dp))
-                    Text("Historique / coûts", style = MaterialTheme.typography.labelMedium, color = gradient.accentColor)
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
         // Messages (fil natif Light)
         AgentMessageFeed(
                 messages = messages,
@@ -400,9 +387,12 @@ fun AgentChatScreen(
             )
 
         if (messages.size <= 1 && !isBusy) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 6.dp, bottom = 2.dp)
             ) {
                 quickPrompts.forEachIndexed { idx, (icon, prompt) ->
                     val cardLabel = when (idx) {
@@ -412,26 +402,28 @@ fun AgentChatScreen(
                     Surface(
                         onClick = { if (!isBusy) inputText = prompt },
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                         border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
                         shadowElevation = 1.dp,
                         modifier = Modifier.testTag("agent_suggestion_card_$idx")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = gradient.accentColor,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = cardLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -562,9 +554,57 @@ fun AgentChatScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        // Compact status + controls strip above composer
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                onClick = { showAgentSettings = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.testTag("agent_active_model")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = null, tint = gradient.accentColor, modifier = Modifier.size(14.dp))
+                    val model = settings.agentModel.ifBlank { "Choisir un modèle" }
+                    Text(
+                        text = "$model · ${AgentReflection.fromKey(settings.agentReflection).label}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
-        // Floating iOS-style composer
+            Surface(
+                onClick = { showUsageHistory = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Description, contentDescription = null, tint = gradient.accentColor, modifier = Modifier.size(14.dp))
+                    Text("Historique / coûts", style = MaterialTheme.typography.labelMedium, color = gradient.accentColor)
+                }
+            }
+        }
+
+        // Floating M3 responsive composer
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -575,7 +615,7 @@ fun AgentChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -589,36 +629,31 @@ fun AgentChatScreen(
                         tint = gradient.accentColor
                     )
                 }
-                Column(Modifier.weight(1f)) {
-                    OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
-                        placeholder = {
-                            Text(
-                                text = "Demandez une action à Light Agent...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        maxLines = 3,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("agent_chat_input")
-                    )
-                    TextButton(onClick = { showAgentSettings = true }, modifier = Modifier.testTag("agent_active_model")) {
-                        val model = settings.agentModel.ifBlank { "Choisir un modèle" }
-                        Text("$model · ${AgentReflection.fromKey(settings.agentReflection).label}", style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it },
+                    placeholder = {
+                        Text(
+                            text = "Demandez à Light Agent...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("agent_chat_input")
+                )
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 val answering = isBusy
                 val canSend = (inputText.isNotBlank() || attachedDocuments.isNotEmpty()) && !isBusy && !isExtractingDocuments

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +87,8 @@ fun MoreHubScreen(
     onOpenPage: (MoreSubPage) -> Unit,
     onOpenGradientPicker: () -> Unit,
     modifier: Modifier = Modifier,
-    focusProfilesCount: Int = 0
+    focusProfilesCount: Int = 0,
+    onOpenNavigationSettings: (() -> Unit)? = null,
 ) {
     val gradient = LocalLightGradient.current
 
@@ -188,6 +190,61 @@ fun MoreHubScreen(
                             imageVector = Icons.Rounded.Palette,
                             contentDescription = "Thèmes dégradés",
                             tint = gradient.accentColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (onOpenNavigationSettings != null) {
+            item {
+                AppleCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenNavigationSettings() }
+                        .testTag("more_organize_pages_button"),
+                    cornerRadius = 20.dp,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(gradient.softContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = null,
+                                tint = gradient.accentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Activer & organiser les pages",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Choisissez vos onglets par glisser-déposer",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }

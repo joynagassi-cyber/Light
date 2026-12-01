@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,13 +49,9 @@ import com.example.data.repository.AgentChatMessage
 import com.example.data.repository.AgentPlanPreview
 import com.example.data.repository.AgentTurnPhase
 import com.example.data.repository.AgentTurnProgress
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material.icons.rounded.Shield
+import com.example.data.repository.extractAgentReasoning
 import com.example.ui.theme.AppleRose
+import com.example.ui.theme.LocalLightGradient
 
 /**
  * Fil de conversation natif de Light Agent. Light conserve sa propre liste de messages
@@ -81,12 +83,15 @@ internal fun AgentMessageFeed(
     }
 
     val liveMessageId = if (isBusy) progress?.messageId else null
+    val hasLiveAssistantMessage = liveMessageId != null && messages.any { it.id == liveMessageId && !it.isUser }
+    val showFallbackBusyRow = isBusy && !hasLiveAssistantMessage
     val listState = rememberLazyListState()
-    val itemCount = messages.size + (if (isBusy) 1 else 0) + (if (!isBusy && messages.lastOrNull()?.isError == true && onRetry != null) 1 else 0)
+    val itemCount = messages.size + (if (showFallbackBusyRow) 1 else 0) + (if (!isBusy && messages.lastOrNull()?.isError == true && onRetry != null) 1 else 0)
     val lastTextLength = messages.lastOrNull()?.text?.length ?: 0
     val liveTools = progress?.tools?.size ?: 0
+    val liveReasoningLength = progress?.reasoningText?.length ?: 0
 
-    LaunchedEffect(itemCount, lastTextLength, liveTools) {
+    LaunchedEffect(itemCount, lastTextLength, liveTools, liveReasoningLength) {
         if (itemCount > 0) {
             listState.animateScrollToItem(itemCount - 1)
         }
@@ -95,7 +100,7 @@ internal fun AgentMessageFeed(
     LazyColumn(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         val lastAssistantId = messages.lastOrNull { !it.isUser }?.id
@@ -110,6 +115,7 @@ internal fun AgentMessageFeed(
                 AssistantMessageBlock(
                     message = message,
                     approval = if (approval != null && message.id == approvalTargetId) approval else null,
+                    progress = if (isLive) progress else null,
                     liveToolLogs = if (isLive && progress != null) progress.tools.drop(message.actions.size) else emptyList(),
                     isLive = isLive,
                     onResolveApproval = onResolveApproval,
@@ -119,11 +125,11 @@ internal fun AgentMessageFeed(
             }
         }
 
-        if (isBusy) {
+        if (showFallbackBusyRow) {
             item(key = "agent_busy_footer") {
                 BusyFooterRow(progress = progress)
             }
-        } else if (messages.lastOrNull()?.isError == true && onRetry != null) {
+        } else if (!isBusy && messages.lastOrNull()?.isError == true && onRetry != null) {
             item(key = "agent_retry_footer") {
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     TextButton(onClick = onRetry, modifier = Modifier.testTag("agent_retry_button")) {
@@ -135,22 +141,25 @@ internal fun AgentMessageFeed(
     }
 }
 
-private val UserBubbleShape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
+private val UserBubbleShape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
+private val AssistantBubbleShape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
 
 @Composable
 private fun UserMessageRow(message: AgentChatMessage) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.weight(1f))
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Surface(
             shape = UserBubbleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxWidth(0.84f).padding(start = 48.dp),
+            tonalElevation = 1.dp,
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .padding(start = 48.dp),
         ) {
             Text(
                 text = message.text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).testTag("agent_user_message"),
+                modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp).testTag("agent_user_message"),
             )
         }
     }
@@ -160,82 +169,154 @@ private fun UserMessageRow(message: AgentChatMessage) {
 private fun AssistantMessageBlock(
     message: AgentChatMessage,
     approval: AgentActionApproval?,
+    progress: AgentTurnProgress?,
     liveToolLogs: List<AgentActionLog>,
     isLive: Boolean,
     onResolveApproval: (actionId: String, approved: Boolean) -> Unit,
     onOpenDocument: (messageId: String) -> Unit,
     onSaveToLibrary: ((AgentChatMessage) -> Unit)?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        message.actions.forEachIndexed { index, log -> ToolLogRow(log = log, pending = false, index = index) }
-        liveToolLogs.forEachIndexed { index, log -> ToolLogRow(log = log, pending = true, index = message.actions.size + index) }
-
-        approval?.let { pending ->
-            AgentApprovalCard(approval = pending, onResolve = onResolveApproval)
+    val gradient = LocalLightGradient.current
+    val (inlineReasoning, visibleWithoutThink) = remember(message.text) {
+        extractAgentReasoning(message.text)
+    }
+    val combinedReasoning = remember(isLive, progress?.reasoningText, message.reasoning, inlineReasoning) {
+        when {
+            isLive -> progress?.reasoningText?.takeIf { it.isNotBlank() } ?: inlineReasoning.orEmpty()
+            message.reasoning.isNotBlank() -> message.reasoning
+            else -> inlineReasoning.orEmpty()
         }
+    }
+    val extraction = remember(visibleWithoutThink) { extractA2ui(visibleWithoutThink) }
+    val cleanText = extraction.cleanText.let { if (it == "…" && isLive) "" else it }
 
-        val extraction = remember(message.text) { extractA2ui(message.text) }
-        if (extraction.blocks.isNotEmpty()) {
-            A2uiMessageSurfaces(
-                messageId = message.id,
-                extraction = extraction,
-                isGenerating = isLive,
-            )
-        }
-
-        val cleanText = extraction.cleanText
-        if (message.isError) {
-            Text(
-                text = cleanText.ifBlank { message.text },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("agent_message_content"),
-            )
-        } else if (cleanText.isNotBlank()) {
-            if (isAgentMarkdownDocument(cleanText)) {
-                AgentMessageDocumentCard(
-                    text = cleanText,
-                    streaming = isLive,
-                    onOpen = { onOpenDocument(message.id) },
-                )
-            } else {
-                AgentMarkdown(cleanText, Modifier.testTag("agent_message_content"))
-            }
-        } else if (isLive && message.actions.isEmpty() && liveToolLogs.isEmpty() && approval == null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Light rédige…",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("agent_generating_placeholder"),
-                )
-            }
-        }
-
-        message.planPreview?.let { plan -> AgentPlanPreviewCard(plan) }
-
-        if (!isLive && (message.elapsedMillis ?: 0L) > 0L) {
-            Text(
-                text = "Répondu en ${(message.elapsedMillis ?: 0L) / 1000}s",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (!isLive && onSaveToLibrary != null && message.text.length > 20) {
-            TextButton(
-                onClick = { onSaveToLibrary(message) },
-                modifier = Modifier.testTag("save_to_library_${message.id}"),
+    Surface(
+        shape = AssistantBubbleShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(
+            0.7.dp,
+            if (message.isError) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        ),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                Text("Enregistrer dans la bibliothèque", style = MaterialTheme.typography.labelSmall)
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(gradient.softContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = gradient.accentColor,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Text(
+                    text = "Light",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!isLive && (message.elapsedMillis ?: 0L) > 0L) {
+                    Text(
+                        text = formatAgentActivityTime(message.elapsedMillis ?: 0L),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            AgentActivityPanel(
+                messageId = message.id,
+                live = progress,
+                completedActions = message.actions,
+                completedMillis = if (!isLive) message.elapsedMillis else null,
+                reasoningText = combinedReasoning,
+            )
+
+            message.actions.forEachIndexed { index, log ->
+                ToolLogRow(log = log, pending = false, index = index)
+            }
+
+            liveToolLogs.forEachIndexed { index, log ->
+                ToolLogRow(log = log, pending = true, index = message.actions.size + index)
+            }
+
+            approval?.let { pending ->
+                AgentApprovalCard(approval = pending, onResolve = onResolveApproval)
+            }
+
+            if (extraction.blocks.isNotEmpty()) {
+                A2uiMessageSurfaces(
+                    messageId = message.id,
+                    extraction = extraction,
+                    isGenerating = isLive,
+                )
+            }
+
+            if (message.isError) {
+                Text(
+                    text = cleanText.ifBlank { message.text },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("agent_message_content"),
+                )
+            } else if (cleanText.isNotBlank()) {
+                if (isAgentMarkdownDocument(cleanText)) {
+                    AgentMessageDocumentCard(
+                        text = cleanText,
+                        streaming = isLive,
+                        onOpen = { onOpenDocument(message.id) },
+                    )
+                } else {
+                    AgentMarkdown(cleanText, Modifier.testTag("agent_message_content"))
+                }
+            } else if (isLive && progress == null && message.actions.isEmpty() && liveToolLogs.isEmpty() && approval == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Light rédige…",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("agent_generating_placeholder"),
+                    )
+                }
+            }
+
+            message.planPreview?.let { plan -> AgentPlanPreviewCard(plan) }
+
+            if (!isLive && !message.isError && onSaveToLibrary != null && cleanText.length > 20) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = { onSaveToLibrary(message) },
+                        modifier = Modifier.testTag("save_to_library_${message.id}"),
+                    ) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("Enregistrer dans la bibliothèque", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
         }
     }

@@ -40,4 +40,25 @@ class AgentMarkdownTest {
         assertTrue(text.any { it.text == "Texte" && it.getStringAnnotations(0, it.length).isEmpty() })
         assertTrue(text.any { it.text == "[Image : Image]" })
     }
+
+    @Test fun tablesRenderStructurallyAndThinkTagsAreStripped() {
+        val md = """
+            <think>brouillon interne</think>
+            **Formule** : ${'$'}a \times b = c${'$'}
+
+            | Matière | Durée |
+            | --- | --- |
+            | Maths | 45 min |
+        """.trimIndent()
+        val parsed = parseAgentMarkdown(md)
+        assertTrue(parsed.none { it is AgentMarkdownBlock.Text && it.text.text.contains("brouillon") })
+        val table = parsed.filterIsInstance<AgentMarkdownBlock.Table>().single()
+        assertEquals(listOf("Matière", "Durée"), table.headers)
+        assertEquals(listOf(listOf("Maths", "45 min")), table.rows)
+        compose.setContent {
+            LightThemeProvider { AgentMarkdown(md) }
+        }
+        compose.onNodeWithText("Matière").assertIsDisplayed()
+        compose.onNodeWithText("45 min").assertIsDisplayed()
+    }
 }

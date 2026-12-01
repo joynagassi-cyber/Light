@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -131,6 +132,8 @@ import com.example.ui.FocusKind
 import com.example.ui.StudyViewModel
 import com.example.ui.components.AgentChatTopBar
 import com.example.ui.components.AgentThreadsDrawerSheet
+import com.example.ui.components.BottomNavTabUi
+import com.example.ui.components.DualBottomNavigationBar
 import com.example.ui.components.GradientPickerSheet
 import com.example.ui.components.OfflineBanner
 import com.example.ui.theme.GradientScreenSurface
@@ -402,7 +405,10 @@ private fun AuthenticatedStudyShell(
     val navigationLayout by viewModel.navigationLayout.collectAsStateWithLifecycle()
     val featureTabs = LightTab.entries.filterNot { it == LightTab.MORE }
     val navTabByRoute = featureTabs.associateBy { it.route }
-    val navTabs = navigationLayout.visible.mapNotNull(navTabByRoute::get) + LightTab.MORE
+    val lowerFeatureTabs = navigationLayout.visible.mapNotNull(navTabByRoute::get)
+    val excessFeatureTabs = navigationLayout.excess.mapNotNull(navTabByRoute::get)
+    val navTabs = lowerFeatureTabs + LightTab.MORE
+    var upperNavExpanded by rememberSaveable { mutableStateOf(false) }
     val aiPlanState by viewModel.aiPlanState.collectAsStateWithLifecycle()
     val agentMessages by viewModel.agentMessages.collectAsStateWithLifecycle()
     val agentThreads by viewModel.agentThreads.collectAsStateWithLifecycle()
@@ -635,63 +641,29 @@ private fun AuthenticatedStudyShell(
                     onDismissRequest = onDismiss,
                     modifier = Modifier.testTag("more_overflow_menu")
                 ) {
-                    featureTabs.filter { it.route in navigationLayout.hidden }.forEach { tab ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(tab.labelRes)) },
-                            leadingIcon = { Icon(navigationIcon(navigationLayout.icons[tab.route]) ?: tab.unselectedIcon, null) },
-                            onClick = { onDismiss(); currentTab = tab },
-                            modifier = Modifier.testTag("more_hidden_${tab.route}"),
-                        )
-                    }
-                    overflowPages.forEach { (page, icon) ->
-                        val badgeText = when (page) {
-                            MoreSubPage.AGENT -> "IA"
-                            MoreSubPage.LIBRARY -> libraryItems.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.FOCUS_PROFILES -> focusProfiles.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.HABITS -> habits.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.COUNTDOWN -> countdowns.size.takeIf { it > 0 }?.toString()
-                            MoreSubPage.SEARCH, MoreSubPage.PROJECTS -> pendingCount.takeIf { it > 0 }?.toString()
-                            else -> null
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (badgeText != null) "${page.title} · $badgeText" else page.title,
-                                    fontWeight = if (currentTab == LightTab.MORE && activeMorePage == page) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (currentTab == LightTab.MORE && activeMorePage == page) gradient.accentColor else MaterialTheme.colorScheme.onSurface
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (currentTab == LightTab.MORE && activeMorePage == page) gradient.accentColor else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            onClick = {
-                                onDismiss()
-                                if (page != MoreSubPage.FOCUS_PROFILES) {
-                                    initialFocusProfileDetailId = ""
-                                }
-                                activeMorePage = page
-                                currentTab = LightTab.MORE
-                            },
-                            modifier = Modifier.testTag("more_menu_${page.key}")
-                        )
-                    }
-                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Toutes les pages (Explorer)") },
-                        leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null, tint = gradient.accentColor) },
                         onClick = {
                             onDismiss()
+                            upperNavExpanded = false
                             initialFocusProfileDetailId = ""
                             activeMorePage = null
                             currentTab = LightTab.MORE
                         },
                         modifier = Modifier.testTag("more_menu_explorer")
                     )
-
+                    DropdownMenuItem(
+                        text = { Text("Activer & organiser les pages") },
+                        leadingIcon = { Icon(Icons.Rounded.Tune, contentDescription = null, tint = gradient.accentColor) },
+                        onClick = {
+                            onDismiss()
+                            upperNavExpanded = false
+                            settingsPage = SettingsPage.NAVIGATION
+                            showSettingsOverlay = true
+                        },
+                        modifier = Modifier.testTag("more_menu_customize_nav")
+                    )
                 }
             }
 
@@ -786,61 +758,58 @@ private fun AuthenticatedStudyShell(
                 },
                 bottomBar = {
                     if (!useRail) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 6.dp
-                        ) {
-                            NavigationBar(
-                                containerColor = Color.Transparent,
-                                windowInsets = WindowInsets.navigationBars,
-                                tonalElevation = 0.dp
-                            ) {
-                                navTabs.forEach { tab ->
-                                    val selected = currentTab == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = {
-                                            if (tab == LightTab.MORE) {
-                                                moreMenuExpanded = true
-                                            } else {
-                                                currentTab = tab
-                                            }
-                                        },
-                                        icon = {
-                                            Box {
-                                                Icon(
-                                                    imageVector = navigationIcon(navigationLayout.icons[tab.route]) ?: if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                    contentDescription = stringResource(tab.labelRes),
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                                if (tab == LightTab.MORE) {
-                                                    MoreOverflowDropdown(
-                                                        expanded = moreMenuExpanded,
-                                                        onDismiss = { moreMenuExpanded = false }
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        label = {
-                                            Text(
-                                                text = stringResource(tab.labelRes),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                maxLines = 1
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = gradient.accentColor,
-                                            selectedTextColor = gradient.accentColor,
-                                            indicatorColor = gradient.softContainer,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ),
-                                        modifier = Modifier.testTag("nav_tab_${tab.route}")
-                                    )
-                                }
-                            }
+                        val lowerUiTabs = navTabs.map { tab ->
+                            val customIcon = navigationIcon(navigationLayout.icons[tab.route])
+                            BottomNavTabUi(
+                                route = tab.route,
+                                label = stringResource(tab.labelRes),
+                                selectedIcon = customIcon ?: tab.selectedIcon,
+                                unselectedIcon = customIcon ?: tab.unselectedIcon,
+                                isExplorer = tab == LightTab.MORE,
+                            )
                         }
+                        val excessUiTabs = excessFeatureTabs.map { tab ->
+                            val customIcon = navigationIcon(navigationLayout.icons[tab.route])
+                            BottomNavTabUi(
+                                route = tab.route,
+                                label = stringResource(tab.labelRes),
+                                selectedIcon = customIcon ?: tab.selectedIcon,
+                                unselectedIcon = customIcon ?: tab.unselectedIcon,
+                                isExplorer = false,
+                            )
+                        }
+                        DualBottomNavigationBar(
+                            lowerTabs = lowerUiTabs,
+                            excessTabs = excessUiTabs,
+                            activeRoute = currentTab.route,
+                            upperExpanded = upperNavExpanded,
+                            onSelectLowerTab = { route ->
+                                if (route == LightTab.MORE.route) {
+                                    moreMenuExpanded = true
+                                } else {
+                                    upperNavExpanded = false
+                                    activeMorePage = null
+                                    navTabByRoute[route]?.let { currentTab = it }
+                                }
+                            },
+                            onSelectExcessTab = { route ->
+                                upperNavExpanded = false
+                                activeMorePage = null
+                                navTabByRoute[route]?.let { currentTab = it }
+                            },
+                            onToggleUpperNav = { upperNavExpanded = !upperNavExpanded },
+                            onOpenNavigationEditor = {
+                                upperNavExpanded = false
+                                settingsPage = SettingsPage.NAVIGATION
+                                showSettingsOverlay = true
+                            },
+                            explorerDropdownContent = {
+                                MoreOverflowDropdown(
+                                    expanded = moreMenuExpanded,
+                                    onDismiss = { moreMenuExpanded = false }
+                                )
+                            }
+                        )
                     }
                 }
             ) { innerPadding ->
@@ -848,15 +817,18 @@ private fun AuthenticatedStudyShell(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
                 ) {
                     if (useRail) {
+                        val railTabs = lowerFeatureTabs + excessFeatureTabs + LightTab.MORE
                         NavigationRail(
                             containerColor = MaterialTheme.colorScheme.surface,
                             modifier = Modifier
                                 .fillMaxHeight()
+                                .verticalScroll(rememberScrollState())
                                 .then(if (isOnAgentChat) Modifier else Modifier.statusBarsPadding())
                         ) {
-                            navTabs.forEach { tab ->
+                            railTabs.forEach { tab ->
                                 val selected = currentTab == tab
                                 NavigationRailItem(
                                     selected = selected,
@@ -864,6 +836,7 @@ private fun AuthenticatedStudyShell(
                                         if (tab == LightTab.MORE) {
                                             moreMenuExpanded = true
                                         } else {
+                                            activeMorePage = null
                                             currentTab = tab
                                         }
                                     },
@@ -1125,7 +1098,11 @@ private fun AuthenticatedStudyShell(
                                                     if (page != MoreSubPage.FOCUS_PROFILES) initialFocusProfileDetailId = ""
                                                     activeMorePage = page
                                                 },
-                                                onOpenGradientPicker = { showGradientSheet = true }
+                                                onOpenGradientPicker = { showGradientSheet = true },
+                                                onOpenNavigationSettings = {
+                                                    settingsPage = SettingsPage.NAVIGATION
+                                                    showSettingsOverlay = true
+                                                },
                                             )
                                         } else if (subPage == MoreSubPage.AGENT) {
                                             AgentChatScreen(

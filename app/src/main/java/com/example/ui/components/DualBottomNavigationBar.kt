@@ -283,7 +283,7 @@ fun DualBottomNavigationBar(
                             label = {
                                 Text(
                                     text = tab.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis

@@ -656,7 +656,31 @@ private fun lightStreamingWithCompressionStrategy() = strategy<String, String>("
 private const val COMPRESSION_TRIGGER_MESSAGES = 20
 private const val COMPRESSION_KEEP_LAST = 12
 
-internal data class KoogTurnUsage(val inputTokens: Long?, val outputTokens: Long?)
+internal data class KoogTurnUsage(
+    val inputTokens: Long?,
+    val outputTokens: Long?,
+    val reasoningText: String = "",
+)
+
+/**
+ * Builds an [LLModel] for OpenAI-compatible providers (Agnes AI, OpenAI, OpenRouter, Groq,
+ * Anthropic-compatible, Custom) including [LLMCapability.OpenAIEndpoint.Completions] so
+ * Koog's `OpenAILLMClient.determineParams` resolves Chat Completions params for any custom model ID.
+ */
+internal fun buildOpenAiCompatibleModel(modelId: String): LLModel = LLModel(
+    provider = LLMProvider.OpenAI,
+    id = modelId.trim(),
+    capabilities = listOf(
+        LLMCapability.Completion,
+        LLMCapability.OpenAIEndpoint.Completions,
+        LLMCapability.Tools,
+        LLMCapability.ToolChoice,
+        LLMCapability.Temperature,
+        LLMCapability.Schema.JSON.Basic,
+        LLMCapability.Thinking,
+    ),
+    contextLength = 128_000,
+)
 
 /**
  * Runs one OpenAI-compatible turn (agnes and any compatible provider) through Koog.
@@ -713,19 +737,7 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
         }
     }
 
-    val model = LLModel(
-        provider = LLMProvider.OpenAI,
-        id = settings.agentModel.trim(),
-        capabilities = listOf(
-            LLMCapability.Completion,
-            LLMCapability.Tools,
-            LLMCapability.ToolChoice,
-            LLMCapability.Temperature,
-            LLMCapability.Schema.JSON.Basic,
-            LLMCapability.Thinking,
-        ),
-        contextLength = 128_000,
-    )
+    val model = buildOpenAiCompatibleModel(settings.agentModel)
 
     val client = OpenAILLMClient(
         apiKey = apiKey.trim(),
@@ -743,9 +755,17 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     }
 
     val streamingBuffer = StringBuilder()
+    val reasoningBuffer = StringBuilder()
+    var streamingPhaseEmitted = false
     var inputTokens = 0L
     var outputTokens = 0L
     var sawUsage = false
+
+    fun currentCombinedReasoning(inlineThink: String?): String = buildList {
+        val streamReasoning = reasoningBuffer.toString().trim()
+        if (streamReasoning.isNotEmpty()) add(streamReasoning)
+        if (!inlineThink.isNullOrBlank() && inlineThink.trim() != streamReasoning) add(inlineThink.trim())
+    }.joinToString("\n\n")
 
     val isResearchTurn = skillKey == AgentSkillCatalog.DEEP_RESEARCH_SKILL_KEY
     val agent = AIAgent(
@@ -761,12 +781,64 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
         handleEvents {
             onLLMStreamingStarting {
                 streamingBuffer.setLength(0)
+                streamingPhaseEmitted = false
             }
             onLLMStreamingFrameReceived { ctx ->
                 when (val frame = ctx.streamFrame) {
+                    is StreamFrame.ReasoningDelta -> {
+                        val delta = (frame.text ?: "").ifEmpty { frame.summary ?: "" }
+                        if (delta.isNotEmpty()) {
+                            reasoningBuffer.append(delta)
+                            onActivity(
+                                AgentActivity(
+                                    phase = AgentTurnPhase.REQUESTING,
+                                    reasoningText = reasoningBuffer.toString().trim(),
+                                )
+                            )
+                        }
+                    }
+                    is StreamFrame.ReasoningComplete -> {
+                        val text = frame.content.orEmpty().joinToString("\n")
+                            .ifBlank { frame.summary.orEmpty().joinToString("\n") }
+                        if (text.isNotBlank() && reasoningBuffer.isEmpty()) {
+                            reasoningBuffer.append(text)
+                            onActivity(
+                                AgentActivity(
+                                    phase = AgentTurnPhase.REQUESTING,
+                                    reasoningText = reasoningBuffer.toString().trim(),
+                                )
+                            )
+                        }
+                    }
                     is StreamFrame.TextDelta -> {
                         streamingBuffer.append(frame.text)
-                        onTextUpdate(streamingBuffer.toString())
+                        val (inlineThink, cleanVisible) = extractAgentReasoning(streamingBuffer.toString())
+                        if (!inlineThink.isNullOrBlank() && cleanVisible.isBlank()) {
+                            onActivity(
+                                AgentActivity(
+                                    phase = AgentTurnPhase.REQUESTING,
+                                    reasoningText = currentCombinedReasoning(inlineThink),
+                                )
+                            )
+                        } else {
+                            if (!streamingPhaseEmitted && cleanVisible.isNotBlank()) {
+                                streamingPhaseEmitted = true
+                                onActivity(
+                                    AgentActivity(
+                                        phase = AgentTurnPhase.STREAMING,
+                                        reasoningText = currentCombinedReasoning(inlineThink),
+                                    )
+                                )
+                            } else if (!inlineThink.isNullOrBlank()) {
+                                onActivity(
+                                    AgentActivity(
+                                        phase = AgentTurnPhase.STREAMING,
+                                        reasoningText = currentCombinedReasoning(inlineThink),
+                                    )
+                                )
+                            }
+                            onTextUpdate(cleanVisible)
+                        }
                     }
                     is StreamFrame.End -> {
                         frame.metaInfo.inputTokensCount?.toLong()?.let { inputTokens += it; sawUsage = true }
@@ -781,7 +853,7 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
         }
     }
 
-    val reply = try {
+    val rawReply = try {
         agent.run(userPrompt, null).trim()
     } finally {
         // GraphAIAgent.close() is currently a no-op; the shared HTTP client outlives the turn on purpose.
@@ -792,8 +864,11 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
         }
     }
 
+    val (inlineThink, cleanedReply) = extractAgentReasoning(rawReply)
+    val finalReasoning = currentCombinedReasoning(inlineThink)
+
     // Plain user/assistant pair only — keeps the next turn's seed compact and provider-agnostic.
-    val finalAnswer = reply.ifBlank {
+    val finalAnswer = cleanedReply.trim().ifBlank {
         if (executedActions.isEmpty()) "Je n'ai pas reçu de réponse exploitable." else summarizeActions(executedActions)
     }
     openAiHistory.clear()
@@ -807,7 +882,11 @@ internal suspend fun AiAgentRepository.runKoogOpenAiTurn(
     }
     restoredHistoryPairs.clear()
 
-    return finalAnswer to KoogTurnUsage(inputTokens.takeIf { sawUsage }, outputTokens.takeIf { sawUsage })
+    return finalAnswer to KoogTurnUsage(
+        inputTokens = inputTokens.takeIf { sawUsage },
+        outputTokens = outputTokens.takeIf { sawUsage },
+        reasoningText = finalReasoning,
+    )
 }
 
 private val A2UI_FENCE = Regex("```a2ui[\\s\\S]*?(```|$)", RegexOption.IGNORE_CASE)

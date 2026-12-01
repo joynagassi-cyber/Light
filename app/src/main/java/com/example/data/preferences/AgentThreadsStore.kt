@@ -86,6 +86,7 @@ class AgentThreadsStore(
                                     put("text", msg.text)
                                     put("isError", msg.isError)
                                     msg.elapsedMillis?.let { put("elapsedMillis", it) }
+                                    if (msg.reasoning.isNotBlank()) put("reasoning", msg.reasoning.take(12_000))
                                     if (msg.actions.isNotEmpty()) {
                                         put("actions", buildJsonArray {
                                             msg.actions.forEach { action ->
@@ -183,7 +184,8 @@ class AgentThreadsStore(
             actions = actions,
             isError = isError,
             planPreview = plan,
-            elapsedMillis = obj["elapsedMillis"]?.jsonPrimitive?.longOrNull?.takeIf { it >= 0 }
+            elapsedMillis = obj["elapsedMillis"]?.jsonPrimitive?.longOrNull?.takeIf { it >= 0 },
+            reasoning = obj["reasoning"]?.jsonPrimitive?.contentOrNull.orEmpty()
         )
     }
 }

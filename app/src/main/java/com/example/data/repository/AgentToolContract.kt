@@ -264,7 +264,7 @@ internal object AgentToolContract {
             "birthYear" to int("Année de naissance", 1930..2020, optional = true),
             "age" to int("Âge", 6..100, optional = true)),
         AgentToolSpec("list_navigation_layout", AgentCapabilities.MANAGE_NAVIGATION, "Lire la barre de navigation : ordre des onglets, onglets masqués, icônes et onglets visibles. Sans écriture.", false),
-        mutation("set_navigation_item_visibility", AgentCapabilities.MANAGE_NAVIGATION, "Masquer ou afficher un onglet de la navigation ('home' ne peut pas être masqué ; 8 onglets masqués au maximum).",
+        mutation("set_navigation_item_visibility", AgentCapabilities.MANAGE_NAVIGATION, "Activer ou désactiver un onglet de la navigation ('home' reste toujours actif).",
             "route" to choices("Onglet", NavigationOptions.optionalFeatures),
             "action" to choices("Action", listOf("show", "hide"))),
         mutation("move_navigation_item", AgentCapabilities.MANAGE_NAVIGATION, "Déplacer un onglet de la navigation d'un cran vers la gauche ou la droite.",

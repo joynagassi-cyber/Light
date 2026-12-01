@@ -44,6 +44,22 @@ N’utilisez ni le mode debug ni une clé temporaire pour une release publique.
 Ne placez pas de clés d’API privées dans un `.env` utilisé pour compiler un APK :
 les valeurs intégrées au binaire sont extractibles.
 
+## Clés API de l'app (fournies par Light au build)
+
+Light supporte des clés injectées à la compilation depuis les Secrets GitHub (CI) —
+voir l'audit complet et la table des secrets dans [AUDIT_CLES_API.md](AUDIT_CLES_API.md) :
+`LIGHT_AGENT_KEY_*`, `LIGHT_SEARCH_KEY_*`, `LIGHT_IMAGE_KEY_*`, `LIGHT_DOCLING_TOKEN`.
+La CI (`Light Android CI`) et la release (`Light Android Release`) les lisent si présents ;
+un secret absent ne fait échouer aucune étape — l'app retombe sur la saisie utilisateur chiffrée.
+
+La clé Composio (`COMPOSIO_API_KEY`) n'est **pas** un secret GitHub : elle vit côté serveur dans
+la Supabase Edge Function `composio-proxy` (projet Lumina-project), voir
+[AUDIT_CLES_API.md](AUDIT_CLES_API.md).
+
+Rappel important : une clé de build reste **extractible du binaire**. Utilisez des clés bornées
+côté quotas et des clés dédiées Light ; la seule clé protégée par la voie serveur est aujourd'hui
+Composio (passerelle Supabase) — voir l'avertissement en tête de l'audit.
+
 ## Publier la première release
 
 1. Après la fusion et le passage au vert de la CI de `main`, ouvrez

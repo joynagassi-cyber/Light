@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.platform.testTag
+import com.example.data.preferences.BuildSecrets
 import androidx.compose.ui.res.painterResource
 import com.example.R
 import com.example.data.model.AgentProvider
@@ -103,20 +105,29 @@ fun AgentSettingsDialog(
                         value = baseUrl, onValueChange = { baseUrl = it },
                         label = { Text("URL de base HTTPS") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
-                        label = { Text(if (apiKeyConfigured && provider == settings.agentProvider) "Nouvelle clé API (facultatif)" else "Clé API") },
-                        placeholder = { Text(if (apiKeyConfigured && provider == settings.agentProvider) "Une clé est enregistrée pour ce fournisseur" else "Saisir la clé API") },
-                        supportingText = { Text("Chiffrée sur cet appareil avec Android Keystore.") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true, modifier = Modifier.fillMaxWidth()
-                    )
-                    if (apiKeyConfigured && provider == settings.agentProvider) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(checked = clearKey, onCheckedChange = { clearKey = it; if (it) apiKey = "" })
-                            Spacer(Modifier.width(8.dp))
-                            Text("Effacer la clé enregistrée", style = MaterialTheme.typography.bodySmall)
+                    if (BuildSecrets.agentKey(provider).isNotBlank()) {
+                        Text(
+                            "Clé fournie par Light (intégrée au build). Aucune saisie nécessaire.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("agent_apikey_provided")
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = apiKey, onValueChange = { apiKey = it; if (it.isNotBlank()) clearKey = false },
+                            label = { Text(if (apiKeyConfigured && provider == settings.agentProvider) "Nouvelle clé API (facultatif)" else "Clé API") },
+                            placeholder = { Text(if (apiKeyConfigured && provider == settings.agentProvider) "Une clé est enregistrée pour ce fournisseur" else "Saisir la clé API") },
+                            supportingText = { Text("Chiffrée sur cet appareil avec Android Keystore.") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true, modifier = Modifier.fillMaxWidth()
+                        )
+                        if (apiKeyConfigured && provider == settings.agentProvider) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Switch(checked = clearKey, onCheckedChange = { clearKey = it; if (it) apiKey = "" })
+                                Spacer(Modifier.width(8.dp))
+                                Text("Effacer la clé enregistrée", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

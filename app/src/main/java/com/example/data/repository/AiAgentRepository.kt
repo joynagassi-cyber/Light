@@ -15,6 +15,7 @@ import com.example.data.model.AgentSkillCatalog
 import com.example.data.model.TaskCategory
 import com.example.data.model.HabitCategory
 import com.example.data.model.CountdownCategory
+import com.example.data.model.LibraryItemCategory
 import com.example.data.preferences.StudyAppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -110,14 +111,30 @@ interface StudyAgentToolExecutor {
 
     suspend fun completeTask(taskQuery: String): JsonObject
     suspend fun deleteTask(taskQuery: String): JsonObject
+    suspend fun updateTask(
+        taskQuery: String,
+        dueDateIso: String?,
+        priority: String?,
+        notes: String?,
+        scheduledTime: String?,
+        estimatedMinutes: Int?
+    ): JsonObject
+    suspend fun setTaskQuadrant(taskQuery: String, quadrant: Int): JsonObject
     suspend fun addCourse(
         code: String,
         title: String,
         professor: String,
         targetHours: Int
     ): JsonObject
+    suspend fun updateCourseGrade(courseQuery: String, grade: Double): JsonObject
+    suspend fun deleteCourse(courseQuery: String): JsonObject
 
     suspend fun createProject(title: String, description: String, startDateIso: String, dueDateIso: String): JsonObject
+    suspend fun updateProject(projectQuery: String, description: String?, startDateIso: String?, dueDateIso: String?, status: String?): JsonObject
+    suspend fun completeProject(projectQuery: String): JsonObject
+    suspend fun deleteProject(projectQuery: String): JsonObject
+    suspend fun toggleHabit(habitQuery: String, dateIso: String?): JsonObject
+    suspend fun deleteHabit(habitQuery: String): JsonObject
     suspend fun setGradientTheme(gradientId: String): JsonObject
     suspend fun startFocusTimer(mode: String, taskTitle: String?): JsonObject
     suspend fun createHabit(title: String, subtitle: String, category: String): JsonObject
@@ -127,6 +144,21 @@ interface StudyAgentToolExecutor {
     suspend fun composioSearchTools(query: String, toolkit: String?): JsonObject
     suspend fun composioExecute(toolSlug: String, argumentsJson: String): JsonObject
     suspend fun createCountdown(title: String, notes: String, targetDateIso: String, category: String): JsonObject
+    suspend fun listLibrary(): JsonObject
+    suspend fun addLibraryItem(title: String, textContent: String, category: String?, folderName: String?): JsonObject
+    suspend fun updateLibraryItem(itemQuery: String, title: String?, category: String?, folderName: String?): JsonObject
+    suspend fun deleteLibraryItem(itemQuery: String): JsonObject
+    suspend fun listProgress(): JsonObject
+    suspend fun generateImage(prompt: String): JsonObject
+    suspend fun deleteCountdown(countdownQuery: String): JsonObject
+    suspend fun listFocusProfiles(): JsonObject
+    suspend fun createFocusProfile(title: String, learningTopic: String, iconKey: String, colorIndex: Int, defaultMinutes: Int): JsonObject
+    suspend fun deleteFocusProfile(profileQuery: String): JsonObject
+    suspend fun updateUserProfile(displayName: String?, major: String?, dailyGoalTasks: Int?, gender: String?, profession: String?, customProfession: String?, birthYear: Int?, age: Int?): JsonObject
+    suspend fun listNavigationLayout(): JsonObject
+    suspend fun setNavigationItemVisibility(route: String, action: String): JsonObject
+    suspend fun moveNavigationItem(route: String, direction: String): JsonObject
+    suspend fun setNavigationItemIcon(route: String, icon: String): JsonObject
 }
 
 data class AgentTurnResult(
@@ -524,6 +556,15 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 "Code" to args.str("code", "GL-307").trim().take(20), "Nom" to args.str("title", "Nouvelle matière").trim().take(100),
                 "Enseignant" to args.str("professor", "").trim().take(80), "Volume cible" to "${args.int("targetHours", 20).coerceIn(1, 200)} heures"
             ))
+            "update_course_grade" -> AgentActionApproval(toolName = name, title = "Mettre à jour une moyenne", details = details(
+                "Matière demandée" to args.str("courseQuery", "").trim(),
+                "Nouvelle moyenne" to (args.str("grade", "").trim().replace(',', '.').toDoubleOrNull()
+                    ?.let { String.format(java.util.Locale.FRANCE, "%.1f /20", it) } ?: args.str("grade", "").trim())
+            ))
+            "delete_course" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une matière", details = details(
+                "Matière demandée" to args.str("courseQuery", "").trim(),
+                "Tâches de la matière" to "Conservées, sans matière associée"
+            ), destructive = true)
             "create_project" -> AgentActionApproval(toolName = name, title = "Créer un projet", details = details(
                 "Titre" to args.str("title", "Nouveau projet").trim().take(120), "Description" to args.str("description", "").take(500),
                 "Début" to args.str("startDateIso", today.toString()), "Échéance" to args.str("dueDateIso", today.plusWeeks(1).toString())
@@ -539,6 +580,96 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
             "create_countdown" -> AgentActionApproval(toolName = name, title = "Créer une échéance", details = details(
                 "Nom" to args.str("title", "Nouvelle échéance").trim().take(100), "Date" to args.str("targetDateIso", "").trim(),
                 "Catégorie" to CountdownCategory.sanitizeKey(args.str("category", "exam")), "Notes" to args.str("notes", "").trim().take(300)
+            ))
+            "set_task_quadrant" -> AgentActionApproval(toolName = name, title = "Classer une tâche (Eisenhower)", details = details(
+                "Titre demandé" to args.str("taskQuery", "").trim(),
+                "Quadrant" to args.str("quadrant", "").let { q ->
+                    when (q) {
+                        "1" -> "I — Urgent et important"
+                        "2" -> "II — Important, non urgent"
+                        "3" -> "III — Urgent, non important"
+                        "4" -> "IV — Ni urgent ni important"
+                        else -> q
+                    }
+                }
+            ))
+            "update_task" -> AgentActionApproval(toolName = name, title = "Modifier une tâche", details = details(
+                "Titre demandé" to args.str("taskQuery", "").trim(),
+                "Échéance" to args.strOrNull("dueDateIso").orEmpty(),
+                "Priorité" to (args.strOrNull("priority")?.takeIf { it in setOf("high", "medium", "low") } ?: ""),
+                "Heure" to args.strOrNull("scheduledTime").orEmpty(),
+                "Durée" to args.strOrNull("estimatedMinutes").orEmpty().let { raw -> if (raw.isBlank()) "" else "$raw minutes" },
+                "Notes" to (args.strOrNull("notes")?.replace(Regex("\\s+"), " ")?.trim()?.take(140) ?: "")
+            ))
+            "update_project" -> AgentActionApproval(toolName = name, title = "Modifier un projet", details = details(
+                "Projet demandé" to args.str("projectQuery", "").trim(),
+                "Description" to (args.strOrNull("description")?.replace(Regex("\\s+"), " ")?.trim()?.take(140) ?: ""),
+                "Début" to args.strOrNull("startDateIso").orEmpty(),
+                "Échéance" to args.strOrNull("dueDateIso").orEmpty(),
+                "Statut" to (args.strOrNull("status")?.takeIf { it in setOf("active", "on_hold", "completed") } ?: "")
+            ))
+            "complete_project" -> AgentActionApproval(toolName = name, title = "Marquer le projet terminé", details = details("Projet demandé" to args.str("projectQuery", "").trim()))
+            "delete_project" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement un projet", details = details(
+                "Titre exact" to args.str("projectQuery", "").trim(),
+                "Tâches liées" to "Conservées, sans projet associé"
+            ), destructive = true)
+            "toggle_habit" -> AgentActionApproval(toolName = name, title = "Cocher ou décocher une habitude", details = details(
+                "Habitude demandée" to args.str("habitQuery", "").trim(),
+                "Date" to (args.strOrNull("dateIso") ?: today.toString())
+            ))
+            "delete_habit" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une habitude", details = details("Nom exact" to args.str("habitQuery", "").trim()), destructive = true)
+            "add_library_item" -> AgentActionApproval(toolName = name, title = "Ajouter un document à la bibliothèque", details = details(
+                "Titre" to args.str("title", "").trim().take(120),
+                "Catégorie" to LibraryItemCategory.sanitize(args.strOrNull("category")),
+                "Dossier" to (args.strOrNull("folderName") ?: "Racine de la bibliothèque"),
+                "Extrait" to args.str("textContent", "").replace(Regex("\\s+"), " ").trim().take(140)
+            ))
+            "update_library_item" -> AgentActionApproval(toolName = name, title = "Modifier un document de la bibliothèque", details = details(
+                "Document demandé" to args.str("itemQuery", "").trim(),
+                "Nouveau titre" to args.strOrNull("title").orEmpty(),
+                "Catégorie" to (args.strOrNull("category")?.let { LibraryItemCategory.sanitize(it) } ?: ""),
+                "Dossier cible" to args.strOrNull("folderName").orEmpty()
+            ))
+            "delete_library_item" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement un document", details = details(
+                "Titre exact" to args.str("itemQuery", "").trim()
+            ), destructive = true)
+            "generate_image" -> AgentActionApproval(toolName = name, title = "Générer une image", details = details(
+                "Prompt" to args.str("prompt", "").replace(Regex("\\s+"), " ").trim().take(300),
+                "Note" to "La génération consomme des crédits fournisseur"
+            ))
+            "delete_countdown" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement une échéance", details = details("Nom exact" to args.str("countdownQuery", "").trim()), destructive = true)
+            "create_focus_profile" -> AgentActionApproval(toolName = name, title = "Créer un profil Focus", details = details(
+                "Nom" to args.str("title", "").trim().take(100),
+                "Sujet" to args.str("learningTopic", "").trim().take(220),
+                "Icône" to args.strOrNull("iconKey").orEmpty().ifBlank { "brain" }.take(40),
+                "Couleur" to args.strOrNull("colorIndex").orEmpty(),
+                "Durée par défaut" to args.strOrNull("defaultMinutes").orEmpty().let { raw -> if (raw.isBlank()) "" else "$raw minutes" }
+            ))
+            "delete_focus_profile" -> AgentActionApproval(toolName = name, title = "Supprimer définitivement un profil Focus", details = details(
+                "Titre exact" to args.str("profileQuery", "").trim(),
+                "Tâches liées" to "Conservées, sans profil associé"
+            ), destructive = true)
+            "update_user_profile" -> AgentActionApproval(toolName = name, title = "Mettre à jour le profil", details = details(
+                "Nom affiché" to args.strOrNull("displayName").orEmpty().trim().take(80),
+                "Filière / domaine" to args.strOrNull("major").orEmpty().trim().take(80),
+                "Objectif quotidien" to args.strOrNull("dailyGoalTasks").orEmpty().let { raw -> if (raw.isBlank()) "" else "$raw tâches par jour" },
+                "Genre" to (args.strOrNull("gender")?.takeIf { it in setOf("feminine", "masculine") } ?: ""),
+                "Métier" to (args.strOrNull("profession")?.takeIf { it in setOf("student", "entrepreneur", "self_taught", "individual", "other") } ?: ""),
+                "Métier personnalisé" to args.strOrNull("customProfession").orEmpty().trim().take(80),
+                "Année de naissance" to args.strOrNull("birthYear").orEmpty(),
+                "Âge" to args.strOrNull("age").orEmpty()
+            ))
+            "set_navigation_item_visibility" -> AgentActionApproval(toolName = name, title = "Modifier la navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Action" to (if (args.str("action", "show") == "hide") "Masquer" else "Afficher")
+            ))
+            "move_navigation_item" -> AgentActionApproval(toolName = name, title = "Réorganiser la navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Direction" to (if (args.str("direction", "left") == "left") "Vers la gauche" else "Vers la droite")
+            ))
+            "set_navigation_item_icon" -> AgentActionApproval(toolName = name, title = "Changer l'icône de navigation", details = details(
+                "Onglet" to args.str("route", ""),
+                "Icône" to args.str("icon", "")
             ))
             "composio_execute" -> {
                 val slug = args.str("toolSlug", "").trim().uppercase().take(80)
@@ -610,6 +741,66 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
         }
         onActivity(AgentActivity(AgentTurnPhase.RUNNING_TOOL, name))
         return when (name) {
+            "list_focus_profiles" -> {
+                val res = executor.listFocusProfiles()
+                res to if (agentToolResultSucceeded(res)) "Profils Focus consultés" else "Profils Focus non consultés"
+            }
+
+            "create_focus_profile" -> {
+                val title = args.str("title", "").trim().take(100)
+                val learningTopic = args.str("learningTopic", "").trim().take(220)
+                val iconKey = args.strOrNull("iconKey")?.trim()?.take(40)?.ifBlank { "brain" } ?: "brain"
+                val colorIndex = args["colorIndex"]?.jsonPrimitive?.intOrNull?.coerceIn(0, 15) ?: 0
+                val defaultMinutes = args["defaultMinutes"]?.jsonPrimitive?.intOrNull?.coerceIn(5, 180) ?: 25
+                val res = executor.createFocusProfile(title, learningTopic, iconKey, colorIndex, defaultMinutes)
+                res to if (agentToolResultSucceeded(res)) "Profil Focus créé : $title" else "Profil Focus non créé"
+            }
+
+            "delete_focus_profile" -> {
+                val query = args.str("profileQuery", "")
+                val res = executor.deleteFocusProfile(query)
+                res to if (agentToolResultSucceeded(res)) "Profil Focus supprimé" else "Profil Focus introuvable ou non supprimé"
+            }
+
+            "update_user_profile" -> {
+                val displayName = args.strOrNull("displayName")?.replace(Regex("\\s+"), " ")?.trim()?.take(80)
+                val major = args.strOrNull("major")?.trim()?.take(80)
+                val dailyGoalTasks = args["dailyGoalTasks"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 50)
+                val gender = args.strOrNull("gender")?.takeIf { it in setOf("feminine", "masculine") }
+                val profession = args.strOrNull("profession")?.takeIf { it in setOf("student", "entrepreneur", "self_taught", "individual", "other") }
+                val customProfession = if ("customProfession" in args) args.str("customProfession", "").trim().take(80) else null
+                val birthYear = args["birthYear"]?.jsonPrimitive?.intOrNull?.coerceIn(1930, 2020)
+                val age = args["age"]?.jsonPrimitive?.intOrNull?.coerceIn(6, 100)
+                val res = executor.updateUserProfile(displayName, major, dailyGoalTasks, gender, profession, customProfession, birthYear, age)
+                res to if (agentToolResultSucceeded(res)) "Profil mis à jour" else "Profil non mis à jour"
+            }
+
+            "list_navigation_layout" -> {
+                val res = executor.listNavigationLayout()
+                res to if (agentToolResultSucceeded(res)) "Navigation consultée" else "Navigation non consultée"
+            }
+
+            "set_navigation_item_visibility" -> {
+                val route = args.str("route", "")
+                val action = args.str("action", "show").takeIf { it in setOf("show", "hide") } ?: "show"
+                val res = executor.setNavigationItemVisibility(route, action)
+                res to if (agentToolResultSucceeded(res)) (if (action == "hide") "Onglet masqué" else "Onglet affiché") else "Onglet non modifié"
+            }
+
+            "move_navigation_item" -> {
+                val route = args.str("route", "")
+                val direction = args.str("direction", "left").takeIf { it in setOf("left", "right") } ?: "left"
+                val res = executor.moveNavigationItem(route, direction)
+                res to if (agentToolResultSucceeded(res)) "Onglet déplacé" else "Onglet non déplacé"
+            }
+
+            "set_navigation_item_icon" -> {
+                val route = args.str("route", "")
+                val icon = args.str("icon", "")
+                val res = executor.setNavigationItemIcon(route, icon)
+                res to if (agentToolResultSucceeded(res)) "Icône mise à jour" else "Icône non mise à jour"
+            }
+
             "list_tasks" -> {
                 val filter = args.str("filter", "all")
                 val dateIso = args.strOrNull("dateIso")
@@ -620,6 +811,46 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
             "list_study_data" -> {
                 val res = executor.listStudyData()
                 res to if (agentToolResultSucceeded(res)) "Données d'étude consultées" else "Données d'étude non consultées"
+            }
+
+            "list_progress" -> {
+                val res = executor.listProgress()
+                res to if (agentToolResultSucceeded(res)) "Progression consultée" else "Progression non consultée"
+            }
+
+            "list_library" -> {
+                val res = executor.listLibrary()
+                res to if (agentToolResultSucceeded(res)) "Bibliothèque consultée" else "Bibliothèque non consultée"
+            }
+
+            "add_library_item" -> {
+                val title = args.str("title", "").trim().take(120)
+                val textContent = args.str("textContent", "").trim().take(20000)
+                val category = LibraryItemCategory.sanitize(args.strOrNull("category"))
+                val folderName = args.strOrNull("folderName")?.replace(Regex("\\s+"), " ")?.trim()?.take(80)
+                val res = executor.addLibraryItem(title, textContent, category, folderName)
+                res to if (agentToolResultSucceeded(res)) "Document ajouté : $title" else "Document non ajouté"
+            }
+
+            "update_library_item" -> {
+                val query = args.str("itemQuery", "")
+                val title = args.strOrNull("title")?.replace(Regex("\\s+"), " ")?.trim()?.take(120)
+                val category = args.strOrNull("category")?.let { LibraryItemCategory.sanitize(it) }
+                val folderName = args.strOrNull("folderName")?.replace(Regex("\\s+"), " ")?.trim()?.take(80)
+                val res = executor.updateLibraryItem(query, title, category, folderName)
+                res to if (agentToolResultSucceeded(res)) "Document mis à jour" else "Document introuvable ou non mis à jour"
+            }
+
+            "delete_library_item" -> {
+                val query = args.str("itemQuery", "")
+                val res = executor.deleteLibraryItem(query)
+                res to if (agentToolResultSucceeded(res)) "Document supprimé" else "Document introuvable ou non supprimé"
+            }
+
+            "generate_image" -> {
+                val prompt = args.str("prompt", "").replace(Regex("\\s+"), " ").trim().take(1000)
+                val res = executor.generateImage(prompt)
+                res to if (agentToolResultSucceeded(res)) "Image générée et enregistrée" else "Image non générée"
             }
 
             "present_study_plan" -> {
@@ -700,6 +931,60 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 res to if (agentToolResultSucceeded(res)) "Matière ajoutée : $code" else "Matière non ajoutée"
             }
 
+            "update_course_grade" -> {
+                val query = args.str("courseQuery", "")
+                // Contract already validated and calendar-checked this value.
+                val grade = args.str("grade", "").replace(',', '.').toDoubleOrNull() ?: 0.0
+                val res = executor.updateCourseGrade(query, grade)
+                res to if (agentToolResultSucceeded(res)) "Moyenne mise à jour" else "Matière introuvable ou moyenne non mise à jour"
+            }
+
+            "delete_course" -> {
+                val query = args.str("courseQuery", "")
+                val res = executor.deleteCourse(query)
+                res to if (agentToolResultSucceeded(res)) "Matière supprimée" else "Matière introuvable ou non supprimée"
+            }
+
+            "set_task_quadrant" -> {
+                val query = args.str("taskQuery", "")
+                val quadrant = args["quadrant"]?.jsonPrimitive?.intOrNull?.coerceIn(1, 4) ?: 0
+                val res = executor.setTaskQuadrant(query, quadrant)
+                res to if (agentToolResultSucceeded(res)) "Quadrant mis à jour" else "Tâche introuvable ou quadrant non mis à jour"
+            }
+
+            "update_task" -> {
+                val query = args.str("taskQuery", "")
+                val dueDateIso = args.strOrNull("dueDateIso")
+                val priority = args.strOrNull("priority")?.takeIf { it in setOf("high", "medium", "low") }
+                val notes = if ("notes" in args) args.str("notes", "") else null
+                val scheduledTime = args.strOrNull("scheduledTime")
+                val estimatedMinutes = args["estimatedMinutes"]?.jsonPrimitive?.intOrNull?.takeIf { it in 5..480 }
+                val res = executor.updateTask(query, dueDateIso, priority, notes, scheduledTime, estimatedMinutes)
+                res to if (agentToolResultSucceeded(res)) "Tâche mise à jour" else "Tâche introuvable ou non mise à jour"
+            }
+
+            "update_project" -> {
+                val query = args.str("projectQuery", "")
+                val description = if ("description" in args) args.str("description", "") else null
+                val startDateIso = args.strOrNull("startDateIso")
+                val dueDateIso = args.strOrNull("dueDateIso")
+                val status = args.strOrNull("status")?.takeIf { it in setOf("active", "on_hold", "completed") }
+                val res = executor.updateProject(query, description, startDateIso, dueDateIso, status)
+                res to if (agentToolResultSucceeded(res)) "Projet mis à jour" else "Projet introuvable ou non mis à jour"
+            }
+
+            "complete_project" -> {
+                val query = args.str("projectQuery", "")
+                val res = executor.completeProject(query)
+                res to if (agentToolResultSucceeded(res)) "Projet terminé" else "Projet introuvable ou non terminé"
+            }
+
+            "delete_project" -> {
+                val query = args.str("projectQuery", "")
+                val res = executor.deleteProject(query)
+                res to if (agentToolResultSucceeded(res)) "Projet supprimé" else "Projet introuvable ou non supprimé"
+            }
+
             "create_project" -> {
                 val title = args.str("title", "Nouveau projet").trim().take(120)
                 val description = args.str("description", "").take(500)
@@ -727,12 +1012,31 @@ Contexte de l'utilisateur : $contextSnapshot""".trimIndent()
                 }
             }
 
+            "toggle_habit" -> {
+                val query = args.str("habitQuery", "")
+                val dateIso = args.strOrNull("dateIso")
+                val res = executor.toggleHabit(query, dateIso)
+                res to if (agentToolResultSucceeded(res)) "Habitude mise à jour" else "Habitude introuvable ou non mise à jour"
+            }
+
+            "delete_habit" -> {
+                val query = args.str("habitQuery", "")
+                val res = executor.deleteHabit(query)
+                res to if (agentToolResultSucceeded(res)) "Habitude supprimée" else "Habitude introuvable ou non supprimée"
+            }
+
             "create_habit" -> {
                 val title = args.str("title", "Nouvelle habitude").trim().take(80)
                 val subtitle = args.str("subtitle", "").trim().take(140)
                 val category = HabitCategory.sanitizeKey(args.str("category", "study"))
                 val res = executor.createHabit(title, subtitle, category)
                 res to if (agentToolResultSucceeded(res)) "Habitude créée : $title" else "Habitude non créée"
+            }
+
+            "delete_countdown" -> {
+                val query = args.str("countdownQuery", "")
+                val res = executor.deleteCountdown(query)
+                res to if (agentToolResultSucceeded(res)) "Échéance supprimée" else "Échéance introuvable ou non supprimée"
             }
 
             "create_countdown" -> {

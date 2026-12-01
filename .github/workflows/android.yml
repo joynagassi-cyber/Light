@@ -33,6 +33,18 @@ jobs:
         run: bash ci/setup-android-sdk.sh
       - name: Compile APKs and run JVM tests
         shell: bash
+        env:
+          # Clés fournies par Light au build (optionnelles ; voir docs/AUDIT_CLES_API.md)
+          LIGHT_AGENT_KEY_AGNES: ${{ secrets.LIGHT_AGENT_KEY_AGNES }}
+          LIGHT_AGENT_KEY_OPENAI: ${{ secrets.LIGHT_AGENT_KEY_OPENAI }}
+          LIGHT_AGENT_KEY_ANTHROPIC: ${{ secrets.LIGHT_AGENT_KEY_ANTHROPIC }}
+          LIGHT_AGENT_KEY_OPENROUTER: ${{ secrets.LIGHT_AGENT_KEY_OPENROUTER }}
+          LIGHT_AGENT_KEY_GROQ: ${{ secrets.LIGHT_AGENT_KEY_GROQ }}
+          LIGHT_SEARCH_KEY_TAVILY: ${{ secrets.LIGHT_SEARCH_KEY_TAVILY }}
+          LIGHT_SEARCH_KEY_EXA: ${{ secrets.LIGHT_SEARCH_KEY_EXA }}
+          LIGHT_IMAGE_KEY_OPENAI: ${{ secrets.LIGHT_IMAGE_KEY_OPENAI }}
+          LIGHT_IMAGE_KEY_OPENROUTER: ${{ secrets.LIGHT_IMAGE_KEY_OPENROUTER }}
+          LIGHT_DOCLING_TOKEN: ${{ secrets.LIGHT_DOCLING_TOKEN }}
         run: |
           if ./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest --console=plain 2>&1 | tee "$RUNNER_TEMP/light-gradle.log"; then
             exit 0

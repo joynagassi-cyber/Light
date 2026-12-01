@@ -927,6 +927,25 @@ class StudyRepository(
         }
     }
 
+    override suspend fun updateTaskDetails(userId: String, taskId: String, notes: String?, priority: String?, estimatedMinutes: Long?) {
+        require(requireSignedInUid() == userId) { "Utilisateur non autorisé." }
+        val changes = mutableMapOf<String, Any>()
+        notes?.let { changes["notes"] = it.take(500) }
+        priority?.let { changes["priority"] = it.takeIf { value -> value in setOf("high", "medium", "low") } ?: "medium" }
+        estimatedMinutes?.let { changes["estimatedMinutes"] = it.coerceIn(5L, 480L) }
+        if (changes.isEmpty()) return
+        changes["updatedAt"] = FieldValue.serverTimestamp()
+        val docRef = tasksCol(userId).document(taskId)
+        try {
+            awaitOptimisticWrite(docRef.update(changes), OperationType.UPDATE, docRef.path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docRef.path)
+            throw e
+        }
+    }
+
     override suspend fun assignTaskToFocusProfile(
         userId: String,
         taskId: String,

@@ -169,9 +169,10 @@ fun SettingsScreen(
     onUpdateImageSettings: (String, Boolean, String, String?, Boolean) -> Unit = { _, _, _, _, _ -> },
     onUpdateAgentGrounding: (Boolean) -> Unit = {},
     onUpdateAgentKoogResearch: (Boolean) -> Unit = {},
-    onUpdateComposio: (Boolean, Boolean, Boolean, String?, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onUpdateComposio: (Boolean, Boolean, Boolean) -> Unit = { _, _, _ -> },
     onRefreshComposio: () -> Unit = {},
     composioStatus: String? = null,
+    onConnectComposio: suspend (toolkit: String) -> String = { error("Connexion Composio indisponible dans cet aperçu.") },
     onOpenNavigationLayout: (() -> Unit)? = null,
     onOpenCapabilities: (() -> Unit)? = null,
     onOpenProfile: (() -> Unit)? = null,
@@ -540,7 +541,8 @@ fun SettingsScreen(
                     settings = appSettings,
                     status = composioStatus,
                     onUpdateComposio = onUpdateComposio,
-                    onRefreshComposio = onRefreshComposio
+                    onRefreshComposio = onRefreshComposio,
+                    onConnectComposio = onConnectComposio
                 )
             }
         }

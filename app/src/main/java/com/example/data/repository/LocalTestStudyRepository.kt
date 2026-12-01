@@ -470,6 +470,21 @@ class LocalTestStudyRepository(
         markModifiedAndPersist()
     }
 
+    override suspend fun updateTaskDetails(userId: String, taskId: String, notes: String?, priority: String?, estimatedMinutes: Long?) {
+        val safePriority = priority?.takeIf { it in listOf("high", "medium", "low") }
+        if (notes == null && safePriority == null && estimatedMinutes == null) return
+        tasksFlow.update { list ->
+            list.map { item ->
+                if (item.id == taskId && item.userId == userId) item.copy(
+                    notes = notes?.take(500) ?: item.notes,
+                    priority = safePriority ?: item.priority,
+                    estimatedMinutes = estimatedMinutes?.coerceIn(5L, 480L) ?: item.estimatedMinutes
+                ) else item
+            }
+        }
+        markModifiedAndPersist()
+    }
+
     override suspend fun assignTaskToFocusProfile(
         userId: String,
         taskId: String,

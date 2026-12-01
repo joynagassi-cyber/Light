@@ -120,6 +120,7 @@ interface StudyWorkspaceRepository {
     suspend fun moveTask(userId: String, taskId: String, start: String, due: String, scheduledTime: String? = null)
     suspend fun setTaskPredecessors(userId: String, taskId: String, predecessorIds: List<String>)
     suspend fun updateTaskQuadrant(userId: String, taskId: String, quadrant: Long)
+    suspend fun updateTaskDetails(userId: String, taskId: String, notes: String? = null, priority: String? = null, estimatedMinutes: Long? = null)
     suspend fun assignTaskToFocusProfile(
         userId: String,
         taskId: String,

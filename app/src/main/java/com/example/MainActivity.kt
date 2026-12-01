@@ -1,6 +1,7 @@
 package com.example
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -49,7 +50,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridView
@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -148,7 +149,7 @@ import com.example.ui.screens.FocusAnalyticsScreen
 import com.example.ui.screens.FocusProfilesScreen
 import com.example.ui.screens.FocusScreen
 import com.example.ui.screens.ImmersiveFocusSession
-import com.example.ui.screens.GanttScreen
+import com.example.ui.screens.ProjectsKanbanScreen
 import com.example.ui.screens.HabitsScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.LibraryScreen
@@ -189,7 +190,7 @@ private enum class LightTab(
     PROGRESS("progress", R.string.nav_progress, Icons.Rounded.BarChart, Icons.Rounded.BarChart),
     HABITS("habits", R.string.nav_habits, Icons.Rounded.SelfImprovement, Icons.Rounded.SelfImprovement),
     COUNTDOWN("countdown", R.string.nav_countdown, Icons.Rounded.Event, Icons.Rounded.Event),
-    PROJECTS("projects", R.string.nav_projects, Icons.Rounded.DateRange, Icons.Rounded.DateRange),
+    PROJECTS("projects", R.string.nav_projects, Icons.Rounded.ViewColumn, Icons.Rounded.ViewColumn),
     FOCUS_PROFILES("focus_profiles", R.string.nav_focus_profiles, Icons.Rounded.School, Icons.Rounded.School),
     FOCUS_ANALYTICS("focus_analytics", R.string.nav_focus_analytics, Icons.Rounded.Insights, Icons.Rounded.Insights),
     MORE("more", R.string.nav_more, Icons.Rounded.Explore, Icons.Rounded.Explore)
@@ -202,6 +203,9 @@ private enum class SettingsPage {
 }
 
 class MainActivity : ComponentActivity() {
+    /** Renseigné quand Composio redirige vers light://composio/oauth-return (OAuth). */
+    private var pendingComposioOauthReturn = androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -209,15 +213,42 @@ class MainActivity : ComponentActivity() {
         // App Check MUST be initialized with launch intent before setContent or ViewModels
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+        pendingComposioOauthReturn.value = extractComposioOauthReturn(intent)
 
         setContent {
-            LightAppRoot()
+            LightAppRoot(
+                composioOauthReturn = pendingComposioOauthReturn.value,
+                onComposioOauthReturnConsumed = { pendingComposioOauthReturn.value = null },
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractComposioOauthReturn(intent)?.let { pendingComposioOauthReturn.value = it }
+    }
+
+    private fun extractComposioOauthReturn(intent: Intent?): android.net.Uri? {
+        val data = intent?.data ?: return null
+        return data.takeIf { it.scheme == "light" && it.host == "composio" }
+    }
+}
+
+private suspend fun fetchFirebaseIdToken(auth: FirebaseAuth?): String? {
+    val user = auth?.currentUser ?: return null
+    return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+        user.getIdToken(false)
+            .addOnSuccessListener { res -> cont.resumeWith(Result.success(res.token)) }
+            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
     }
 }
 
 @Composable
-private fun LightAppRoot() {
+private fun LightAppRoot(
+    composioOauthReturn: android.net.Uri? = null,
+    onComposioOauthReturnConsumed: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val themeStore = remember(context) { ThemePreferencesStore(context.applicationContext) }
@@ -296,6 +327,8 @@ private fun LightAppRoot() {
                 isOnlineFlow = networkMonitor.isOnline,
                 themeStore = themeStore,
                 repositoryFactory = { cloudRepository },
+                composioOauthReturn = composioOauthReturn,
+                onComposioOauthReturnConsumed = onComposioOauthReturnConsumed,
             )
         }
     } else {
@@ -324,6 +357,8 @@ private fun AuthenticatedStudyShell(
     isOnlineFlow: StateFlow<Boolean>,
     themeStore: ThemePreferencesStore,
     repositoryFactory: (android.app.Application) -> StudyWorkspaceRepository,
+    composioOauthReturn: android.net.Uri? = null,
+    onComposioOauthReturnConsumed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -336,6 +371,7 @@ private fun AuthenticatedStudyShell(
                 val app = checkNotNull(this[APPLICATION_KEY])
                 StudyViewModel(
                     repository = repositoryFactory(app),
+                    composioIdTokenProvider = { runCatching { FirebaseAuth.getInstance() }.getOrNull()?.let { fetchFirebaseIdToken(it) } },
                     aiPlannerRepository = AiPlannerRepository(),
                     themePreferencesStore = themeStore,
                     currentUserId = userId,
@@ -410,7 +446,7 @@ private fun AuthenticatedStudyShell(
     var initialFocusProfileDetailId by rememberSaveable { mutableStateOf("") }
     var habitCreateTrigger by remember { mutableIntStateOf(0) }
     var countdownCreateTrigger by remember { mutableIntStateOf(0) }
-    var ganttCreateTrigger by remember { mutableIntStateOf(0) }
+    var projectsCreateTrigger by remember { mutableIntStateOf(0) }
     var agentConfigTrigger by remember { mutableIntStateOf(0) }
     val agentDrawerState = rememberDrawerState(DrawerValue.Closed)
     var pendingTaskQuadrant by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -419,6 +455,14 @@ private fun AuthenticatedStudyShell(
     var showGradientSheet by remember { mutableStateOf(false) }
     var showTaskCreation by rememberSaveable { mutableStateOf(false) }
     var showSettingsOverlay by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(composioOauthReturn) {
+        val uri = composioOauthReturn ?: return@LaunchedEffect
+        if (uri.scheme == "light" && uri.host == "composio") {
+            showSettingsOverlay = true
+            viewModel.refreshComposioConnections()
+            onComposioOauthReturnConsumed()
+        }
+    }
     var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var profileOpenedFromAvatar by rememberSaveable { mutableStateOf(false) }
     val backFromSettingsPage: () -> Unit = {
@@ -567,7 +611,7 @@ private fun AuthenticatedStudyShell(
                 MoreSubPage.HABITS to Icons.Rounded.SelfImprovement,
                 MoreSubPage.COUNTDOWN to Icons.Rounded.Event,
                 MoreSubPage.SEARCH to Icons.Rounded.Search,
-                MoreSubPage.PROJECTS to Icons.Rounded.DateRange,
+                MoreSubPage.PROJECTS to Icons.Rounded.ViewColumn,
             )
             val pendingCount = tasks.count { !it.completed }
 
@@ -716,7 +760,7 @@ private fun AuthenticatedStudyShell(
                                         currentTab = LightTab.FOCUS
                                     currentTab == LightTab.MORE && activeMorePage == MoreSubPage.HABITS -> habitCreateTrigger++
                                     currentTab == LightTab.MORE && activeMorePage == MoreSubPage.COUNTDOWN -> countdownCreateTrigger++
-                                    currentTab == LightTab.MORE && activeMorePage == MoreSubPage.PROJECTS -> ganttCreateTrigger++
+                                    currentTab == LightTab.MORE && activeMorePage == MoreSubPage.PROJECTS -> projectsCreateTrigger++
                                     currentTab == LightTab.MATRIX -> {
                                         pendingTaskQuadrant = 1
                                         pendingProjectId = ""
@@ -935,7 +979,7 @@ private fun AuthenticatedStudyShell(
                                         showTaskCreation = true
                                     },
                                     onOpenSettings = openSettingsAction,
-                                    onOpenGantt = {
+                                    onOpenProjectsKanban = {
                                         activeMorePage = MoreSubPage.PROJECTS
                                         currentTab = LightTab.MORE
                                     },
@@ -1056,7 +1100,7 @@ private fun AuthenticatedStudyShell(
                                 LightTab.PROGRESS -> ProgressScreen(profile = profile, courses = courses, tasks = tasks, sessions = sessions, onUpdateCourseGrade = viewModel::updateCourseGrade, onOpenSettings = openSettingsAction, habits = habits, focusProfiles = focusProfiles)
                                 LightTab.HABITS -> HabitsScreen(habits = habits, onToggleHabitToday = viewModel::toggleHabitToday, onCreateHabit = viewModel::createHabit, onDeleteHabit = viewModel::deleteHabit, externalCreateTrigger = habitCreateTrigger)
                                 LightTab.COUNTDOWN -> CountdownScreen(countdowns = countdowns, onCreateCountdown = viewModel::createCountdown, onDeleteCountdown = viewModel::deleteCountdown, externalCreateTrigger = countdownCreateTrigger)
-                                LightTab.PROJECTS -> GanttScreen(tasks = tasks, courses = courses, projects = projects, onCreateProject = viewModel::createProject, onUpdateProject = viewModel::updateProject, onDeleteProject = viewModel::deleteProject, onCreateTask = { projectId -> pendingTaskQuadrant = null; pendingProjectId = projectId; pendingFocusProfileId = ""; showTaskCreation = true }, onToggleTask = viewModel::toggleTaskCompleted, onDeleteTask = viewModel::deleteTask, onMoveTask = viewModel::moveTask, onSetPredecessors = viewModel::setTaskPredecessors, externalCreateTrigger = ganttCreateTrigger)
+                                LightTab.PROJECTS -> ProjectsKanbanScreen(tasks = tasks, courses = courses, projects = projects, onCreateProject = viewModel::createProject, onUpdateProject = viewModel::updateProject, onDeleteProject = viewModel::deleteProject, onCreateTask = { projectId -> pendingTaskQuadrant = null; pendingProjectId = projectId; pendingFocusProfileId = ""; showTaskCreation = true }, onToggleTask = viewModel::toggleTaskCompleted, onDeleteTask = viewModel::deleteTask, externalCreateTrigger = projectsCreateTrigger)
                                 LightTab.FOCUS_PROFILES -> FocusProfilesScreen(profiles = focusProfiles, tasks = tasks, sessions = sessions, focusState = focusState, initialSelectedProfileId = initialFocusProfileDetailId, externalCreateTrigger = focusProfileCreateTrigger, onCreateProfile = viewModel::createFocusProfile, onDeleteProfile = viewModel::deleteFocusProfile, onAssignTaskToProfile = viewModel::assignTaskToFocusProfile, onToggleTaskCompleted = viewModel::toggleTaskCompleted, onStartFocusForTaskInProfile = { fp, task -> viewModel.startFocusForProfileTask(fp, task, courses) }, onToggleTimerPlayPause = { viewModel.toggleFocusTimer(courses) }, onOpenTimerScreen = { currentTab = LightTab.FOCUS }, onOpenCreateTaskForProfile = { fp -> pendingTaskQuadrant = null; pendingProjectId = ""; pendingFocusProfileId = fp.id; showTaskCreation = true })
                                 LightTab.FOCUS_ANALYTICS -> FocusAnalyticsScreen(sessions = sessions, courses = courses, onStartFocusSession = { currentTab = LightTab.FOCUS }, onOpenSettings = openSettingsAction, focusProfiles = focusProfiles)
 
@@ -1266,7 +1310,7 @@ private fun AuthenticatedStudyShell(
                                                             onToggleHabitToday = viewModel::toggleHabitToday
                                                         )
 
-                                                        MoreSubPage.PROJECTS -> GanttScreen(
+                                                        MoreSubPage.PROJECTS -> ProjectsKanbanScreen(
                                                             tasks = tasks,
                                                             courses = courses,
                                                             projects = projects,
@@ -1281,9 +1325,7 @@ private fun AuthenticatedStudyShell(
                                                             },
                                                             onToggleTask = viewModel::toggleTaskCompleted,
                                                             onDeleteTask = viewModel::deleteTask,
-                                                            onMoveTask = viewModel::moveTask,
-                                                            onSetPredecessors = viewModel::setTaskPredecessors,
-                                                            externalCreateTrigger = ganttCreateTrigger
+                                                            externalCreateTrigger = projectsCreateTrigger
                                                         )
 
 
@@ -1478,6 +1520,7 @@ private fun AuthenticatedStudyShell(
                             onUpdateComposio = viewModel::updateComposio,
                             onRefreshComposio = viewModel::refreshComposioConnections,
                             composioStatus = composioStatus,
+                            onConnectComposio = viewModel::connectComposioToolkit,
                             modifier = Modifier
                                 .widthIn(max = 760.dp)
                                 .fillMaxSize()

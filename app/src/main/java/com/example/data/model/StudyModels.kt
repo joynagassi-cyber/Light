@@ -153,7 +153,7 @@ data class StudyTask(
     val aiGenerated: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null,
-    /** Optional planned start date; older tasks default to their due date in the Gantt view. */
+    /** Optional planned start date; kept for the former timeline views. */
     val startDateIso: String = "",
     val projectId: String = "",
     val focusProfileId: String = "",

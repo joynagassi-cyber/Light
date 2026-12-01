@@ -6,7 +6,6 @@ import com.example.data.preferences.ThemePreferencesStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,12 +20,6 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
     assertEquals("Light", appName)
-  }
-
-  @Test
-  fun `Google sign in is not paused by default (test mode removed)`() = runBlocking {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    assertFalse(ThemePreferencesStore(context).googleAuthPausedForTesting.first())
   }
 
   @Test

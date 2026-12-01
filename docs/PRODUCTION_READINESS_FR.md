@@ -10,7 +10,7 @@
 ## État vérifiable dans ce workspace
 
 - Les changements sont sur une branche de développement; aucune publication ni aucun déploiement Firebase ne doit être lancé depuis ce workspace.
-- La connexion Google demeure volontairement en pause jusqu'à validation visuelle explicite de la propriétaire. Ne pas désactiver `googleAuthPausedForTesting` avant cet accord.
+- L'ancien drapeau de pause « mode test » (`googleAuthPausedForTesting`) est supprimé du code et des réglages : l'authentification Google n'est plus conditionnée par aucun réglage de test. La connexion Google (bêta) suit la checklist de cette page ; une validation visuelle sur appareil reste à faire.
 - Le code d'extraction locale des documents, son intégration au chat et les dépendances PDFBox Android / ML Kit sont présents, mais **non compilés et non testés** dans cet environnement. Aucun test fournisseur réel n'a été exécuté.
 - Les documents sont extraits sur l'appareil. Le texte extrait n'est transmis au fournisseur IA qu'après confirmation à l'envoi. Cela n'est pas un mode IA local : l'agent sélectionné (Gemini, Agnes ou autre fournisseur configuré) reçoit alors le texte.
 - Formats pris en charge par le parseur : MD/Markdown/TXT, PDF, DOCX, XLSX et PNG. Les anciens fichiers `.doc` / `.xls` doivent être convertis. Limites courantes : 15 Mo par fichier, 100 pages PDF, 30 000 caractères extraits par fichier, 4 fichiers et 60 000 caractères de documents par message.

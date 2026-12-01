@@ -49,7 +49,6 @@ data class StudyAppSettings(
     val adaptiveSoundscapesEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val notificationFrequency: String = "daily",
-    val googleAuthPausedForTesting: Boolean = false,
     val selectedThemeId: String = "gradient",
     val appearanceMode: String = "light",
     val glassEnabled: Boolean = false,
@@ -104,7 +103,6 @@ class ThemePreferencesStore(private val context: Context) {
     private val adaptiveSoundscapesKey = booleanPreferencesKey("adaptive_soundscapes_enabled")
     private val notificationsEnabledKey = booleanPreferencesKey("notifications_enabled")
     private val notificationFrequencyKey = stringPreferencesKey("notification_frequency")
-    // Test mode removed — paused key kept for migration only, no longer used
     private val selectedThemeKey = stringPreferencesKey("selected_theme_id")
     private val appearanceModeKey = stringPreferencesKey("appearance_mode")
     private val glassEnabledKey = booleanPreferencesKey("glass_enabled")
@@ -139,9 +137,6 @@ class ThemePreferencesStore(private val context: Context) {
         prefs[gradientKey] ?: "aurore_lavande"
     }
 
-    @Deprecated("Test mode removed")
-    val googleAuthPausedForTesting: Flow<Boolean> = context.lightDataStore.data.map { false }
-
     val appSettings: Flow<StudyAppSettings> = context.lightDataStore.data.map { prefs ->
         val savedAppearance = prefs[appearanceModeKey] ?: "light"
         val savedAgentProvider = AgentProvider.fromId(prefs[agentProviderKey])
@@ -159,7 +154,6 @@ class ThemePreferencesStore(private val context: Context) {
             adaptiveSoundscapesEnabled = prefs[adaptiveSoundscapesKey] ?: true,
             notificationsEnabled = prefs[notificationsEnabledKey] ?: true,
             notificationFrequency = prefs[notificationFrequencyKey] ?: "daily",
-            googleAuthPausedForTesting = false,
             selectedThemeId = prefs[selectedThemeKey] ?: "gradient",
             appearanceMode = savedAppearance.takeUnless { it == "glass" } ?: "light",
             glassEnabled = prefs[glassEnabledKey] ?: (savedAppearance == "glass"),
@@ -409,9 +403,6 @@ class ThemePreferencesStore(private val context: Context) {
             }.take(20)
         }.getOrDefault(emptyList())
     }
-
-    @Deprecated("Test mode removed")
-    suspend fun updateGoogleAuthPausedForTesting(paused: Boolean) { /* no-op */ }
 
     suspend fun updateSearchSettings(provider: String, enabled: Boolean) {
         context.lightDataStore.edit { prefs ->

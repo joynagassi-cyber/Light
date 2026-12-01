@@ -72,7 +72,6 @@ class StudyViewModelThreadsTest {
             currentUserId = "uid_threads",
             initialDisplayName = "Nadia",
             initialEmail = "nadia@test.fr",
-            isLocalMode = true,
             agentThreadsStore = threadsStore
         )
 

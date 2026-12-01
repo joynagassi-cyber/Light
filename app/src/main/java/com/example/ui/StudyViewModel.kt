@@ -187,7 +187,6 @@ class StudyViewModel(
     private val agentModelCatalogRepository: AgentModelCatalogRepository = AgentModelCatalogRepository(),
     private val focusAudioEngine: FocusAudioEngine = FocusAudioEngine(),
     val isOnline: StateFlow<Boolean> = MutableStateFlow(true),
-    val isLocalMode: Boolean = false,
     private val agentThreadsStore: AgentThreadsStore? = null,
     private val searchRepository: SearchRepository = SearchRepository(),
     private val imageGenerationRepository: ImageGenerationRepository = ImageGenerationRepository(),
@@ -600,7 +599,6 @@ class StudyViewModel(
                 )
                 resetAgentConversation()
                 _bannerMessage.value = when {
-                    isLocalMode -> "Profil adapté et sauvegardé sur l'appareil."
                     isOnline.value -> "Profil adapté et synchronisé dans le cloud."
                     else -> "Profil enregistré hors ligne (sync auto au retour du réseau)."
                 }
@@ -943,7 +941,6 @@ class StudyViewModel(
                     subtasks = subtasks
                 )
                 _bannerMessage.value = when {
-                    isLocalMode -> "Tâche enregistrée sur l'appareil."
                     isOnline.value -> "Tâche ajoutée et synchronisée."
                     else -> "Tâche enregistrée hors ligne (sync auto en attente)."
                 }

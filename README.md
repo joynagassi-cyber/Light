@@ -33,14 +33,15 @@
 
 ## Architecture
 
-Les écrans Jetpack Compose observent l'état exposé par [`StudyViewModel`](app/src/main/java/com/example/ui/StudyViewModel.kt) via Kotlin `Flow`. [`MainActivity`](app/src/main/java/com/example/MainActivity.kt) sélectionne l'implémentation de [`StudyWorkspaceRepository`](app/src/main/java/com/example/data/repository/StudyWorkspaceRepository.kt) selon le mode actif :
+Les écrans Jetpack Compose observent l'état exposé par [`StudyViewModel`](app/src/main/java/com/example/ui/StudyViewModel.kt) via Kotlin `Flow`. [`MainActivity`](app/src/main/java/com/example/MainActivity.kt) sélectionne l'implémentation de [`StudyWorkspaceRepository`](app/src/main/java/com/example/data/repository/StudyWorkspaceRepository.kt) dans la version de production :
 
 | Mode | Implémentation | Stockage |
 | --- | --- | --- |
-| **Local (par défaut)** | [`LocalTestStudyRepository`](app/src/main/java/com/example/data/repository/LocalTestStudyRepository.kt) | Fichier JSON privé + DataStore |
 | **Connecté (Google / Firebase)** | [`StudyRepository`](app/src/main/java/com/example/data/repository/StudyRepository.kt) | Cloud Firestore + cache persistant |
 
-> **Note :** Le mode local n'implique pas une IA hors ligne — l'assistant (`AiAgentRepository.kt`) nécessite une connexion et une configuration fournisseur.
+> **Note :** la version de production n'embarque aucune implémentation locale ou factice — [`LocalTestStudyRepository`](app/src/test/java/com/example/data/repository/LocalTestStudyRepository.kt) vit dans les sources de test (hors APK) et ne sert qu'aux tests unitaires.
+
+> L'assistant (`AiAgentRepository.kt`) nécessite toujours une connexion et une configuration fournisseur ; il n'existe pas de mode IA local.
 
 ---
 

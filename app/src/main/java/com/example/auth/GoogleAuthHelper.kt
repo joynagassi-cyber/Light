@@ -2,12 +2,15 @@ package com.example.auth
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -28,7 +31,13 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "LightAuth"
 
-private fun googleClientId(context: Context): String? {
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+internal fun resolveGoogleWebClientId(context: Context): String? {
     val resourceId = context.resources.getIdentifier(
         "default_web_client_id",
         "string",
@@ -54,11 +63,12 @@ fun attemptAutoSignIn(
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
-    if (Firebase.auth.currentUser != null) {
+    val currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
+    if (currentUser != null) {
         onAuthSuccess()
         return
     }
-    val clientId = googleClientId(context) ?: run {
+    val clientId = resolveGoogleWebClientId(context) ?: run {
         onUnauthenticated()
         return
     }
@@ -75,7 +85,8 @@ fun attemptAutoSignIn(
 
     scope.launch {
         try {
-            val result = credentialManager.getCredential(context, request)
+            val activityContext = context.findActivity() ?: context
+            val result = credentialManager.getCredential(activityContext, request)
             val credential = result.credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
@@ -99,7 +110,8 @@ fun onGoogleSignInClicked(
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {}
 ) {
-    val clientId = googleClientId(context) ?: run {
+    val clientId = resolveGoogleWebClientId(context) ?: run {
+        Log.e(TAG, "Missing default_web_client_id resource; check app/google-services.json")
         onAuthError("Configuration Google Sign-In manquante (default_web_client_id).")
         return
     }
@@ -111,7 +123,7 @@ fun onGoogleSignInClicked(
 
     scope.launch {
         try {
-            val activityContext = context as? Activity
+            val activityContext = context.findActivity()
                 ?: throw IllegalStateException("Contexte Activity requis pour la connexion Google.")
             val result = credentialManager.getCredential(activityContext, request)
             val credential = result.credential
@@ -126,6 +138,12 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+        } catch (e: NoCredentialException) {
+            Log.w(TAG, "No Google credential available on device: ${e.message}", e)
+            onAuthError("Aucun compte Google disponible sur cet appareil. Ajoutez un compte Google dans les paramètres Android et réessayez.")
+        } catch (e: GetCredentialUnsupportedException) {
+            Log.e(TAG, "Credential Manager unsupported on device: ${e.message}", e)
+            onAuthError("Les services Google Play requis pour la connexion Google ne sont pas disponibles sur cet appareil.")
         } catch (e: Exception) {
             Log.e(TAG, "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Échec de la connexion Google.")

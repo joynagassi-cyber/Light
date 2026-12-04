@@ -147,7 +147,6 @@ class FocusProfilesTest {
             currentUserId = uid,
             initialDisplayName = "Lina",
             initialEmail = "lina@test.fr",
-            isLocalMode = true
         )
 
         val profilesCollector = mutableListOf<FocusProfile>()

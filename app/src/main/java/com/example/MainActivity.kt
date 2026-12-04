@@ -381,7 +381,6 @@ private fun AuthenticatedStudyShell(
                     initialDisplayName = initialDisplayName,
                     initialEmail = initialEmail,
                     isOnline = isOnlineFlow,
-                    isLocalMode = false,
                     agentThreadsStore = AgentThreadsStore(app, userId)
                 )
             }

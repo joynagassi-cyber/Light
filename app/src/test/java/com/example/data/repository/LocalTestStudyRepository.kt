@@ -55,9 +55,9 @@ import java.time.LocalDate
 import java.util.UUID
 
 /**
- * Local workspace repository used when Google Sign-In is paused for local testing / offline use.
- * Supports atomic on-device disk persistence across restarts and idempotent migration to Cloud Firestore
- * when the user later connects a Google account.
+ * In-memory workspace implementation of [StudyWorkspaceRepository], used exclusively by unit tests.
+ * Lives in the test source set and is never packaged in the release APK.
+ * Supports atomic on-device disk persistence across restarts and idempotent migration to Cloud Firestore.
  */
 class LocalTestStudyRepository(
     private val storageFile: File? = null
@@ -761,7 +761,7 @@ class LocalTestStudyRepository(
     }
 
     /**
-     * Synchronizes locally created/modified data (from offline / Test Mode) into Cloud Firestore
+     * Synchronizes locally created/modified data (from tests) into Cloud Firestore
      * once per cloud account without duplicating starter items or overwriting a completed cloud profile.
      */
     suspend fun syncToCloudIfNeeded(
